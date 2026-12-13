@@ -2,17 +2,18 @@ import Anthropic from '@anthropic-ai/sdk'
 import { NextRequest, NextResponse } from 'next/server'
 import { z } from 'zod'
 import { createServiceClient } from '@/lib/supabase/server'
+import { clientIp, rateLimit, tooManyRequests } from '@/lib/apiGuard'
 
 const client = new Anthropic()
 
 const RequestSchema = z.object({
-  questionId: z.string(),
-  questionText: z.string(),
-  correctAnswer: z.string(),
-  userAnswer: z.string(),
-  grammarTopic: z.string(),
-  languageCode: z.string(),
-  cefrLevel: z.string(),
+  questionId: z.string().max(100),
+  questionText: z.string().max(500),
+  correctAnswer: z.string().max(300),
+  userAnswer: z.string().max(300),
+  grammarTopic: z.string().max(100),
+  languageCode: z.string().max(5),
+  cefrLevel: z.string().max(10),
 })
 
 const LANGUAGE_NAMES: Record<string, string> = {
@@ -27,6 +28,9 @@ const LANGUAGE_NAMES: Record<string, string> = {
 
 export async function POST(req: NextRequest) {
   try {
+    // Spends the owner's API credits with no sign-in: rate limit per IP.
+    const limited = rateLimit(`explain:${clientIp(req)}`, 30, 10 * 60_000)
+    if (!limited.ok) return tooManyRequests(limited.retryAfterSec)
     const body = await req.json()
     const parsed = RequestSchema.safeParse(body)
     if (!parsed.success) {

@@ -1,5 +1,6 @@
 import OpenAI from 'openai'
 import { NextRequest, NextResponse } from 'next/server'
+import { clientIp, rateLimit, tooManyRequests } from '@/lib/apiGuard'
 
 const openai = new OpenAI({ apiKey: process.env.OPENAI_API_KEY })
 
@@ -8,9 +9,15 @@ const VOICE = 'nova'
 
 export async function POST(req: NextRequest) {
   try {
+    // Spends the owner's API credits with no sign-in: rate limit per IP.
+    const limited = rateLimit(`tts:${clientIp(req)}`, 60, 10 * 60_000)
+    if (!limited.ok) return tooManyRequests(limited.retryAfterSec)
     const { text } = await req.json()
     if (!text || typeof text !== 'string') {
       return NextResponse.json({ error: 'text is required' }, { status: 400 })
+    }
+    if (text.length > 500) {
+      return NextResponse.json({ error: 'text is too long' }, { status: 413 })
     }
 
     const response = await openai.audio.speech.create({

@@ -2,21 +2,22 @@ import Anthropic from '@anthropic-ai/sdk'
 import { NextRequest, NextResponse } from 'next/server'
 import { z } from 'zod'
 import type { GrammarCorrection } from '@/types'
+import { clientIp, rateLimit, tooManyRequests } from '@/lib/apiGuard'
 
 const client = new Anthropic()
 
 const MessageSchema = z.object({
   role: z.enum(['user', 'assistant']),
-  content: z.string(),
+  content: z.string().max(2000),
 })
 
 const RequestSchema = z.object({
-  languageCode: z.string().default('ko'),
-  scenario: z.string(),
+  languageCode: z.string().max(5).default('ko'),
+  scenario: z.string().max(60),
   formality: z.enum(['casual', 'polite', 'formal']),
-  cefrLevel: z.string(),
-  history: z.array(MessageSchema),
-  userMessage: z.string(),
+  cefrLevel: z.string().max(10),
+  history: z.array(MessageSchema).max(40),
+  userMessage: z.string().max(1000),
 })
 
 const SCENARIO_LABELS: Record<string, string> = {
@@ -36,6 +37,9 @@ const KOREAN_FORMALITY: Record<string, string> = {
 
 export async function POST(req: NextRequest) {
   try {
+    // Spends the owner's API credits with no sign-in: rate limit per IP.
+    const limited = rateLimit(`converse:${clientIp(req)}`, 40, 10 * 60_000)
+    if (!limited.ok) return tooManyRequests(limited.retryAfterSec)
     const body = await req.json()
     const parsed = RequestSchema.safeParse(body)
     if (!parsed.success) {
