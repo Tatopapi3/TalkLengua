@@ -1,11 +1,20 @@
 import Anthropic from '@anthropic-ai/sdk'
 import { NextRequest, NextResponse } from 'next/server'
+import { clientIp, rateLimit, tooManyRequests } from '@/lib/apiGuard'
 
 const anthropic = new Anthropic({ apiKey: process.env.ANTHROPIC_API_KEY })
 
 export async function POST(req: NextRequest) {
   try {
-    const { heard, korean, romanization, english } = await req.json()
+    // Spends the owner's API credits with no sign-in: rate limit per IP.
+    const limited = rateLimit(`grade:${clientIp(req)}`, 60, 10 * 60_000)
+    if (!limited.ok) return tooManyRequests(limited.retryAfterSec)
+    const body = await req.json()
+    const { heard, korean, romanization, english } = body ?? {}
+    const fields = [heard, korean, romanization, english]
+    if (fields.some((f) => typeof f !== 'string' || f.length > 200)) {
+      return NextResponse.json({ error: 'Invalid request' }, { status: 400 })
+    }
 
     const msg = await anthropic.messages.create({
       model: 'claude-haiku-4-5-20251001',
