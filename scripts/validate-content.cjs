@@ -36,6 +36,7 @@ const { KOREAN_META } = load(path.join(root, 'content/korean/index.ts'))
 const { PORTUGUESE_META } = load(path.join(root, 'content/portuguese/index.ts'))
 const { LANGUAGES } = load(path.join(root, 'content/languages.ts'))
 
+const LEVELS = ['A1', 'A2', 'B1', 'B2']
 const seen = new Set()
 const unique = (id, where) => { if (!id) fail(`${where}: empty id`); else if (seen.has(id)) fail(`${where}: duplicate id "${id}"`); seen.add(id) }
 const text = (v, where) => { if (typeof v !== 'string' || !v.trim()) fail(`${where}: empty text`) }
@@ -93,6 +94,11 @@ for (const course of COURSE_LIST) {
       l.quiz.forEach((q, i) => { n++; checkQuestion(q, `${w} ${l.id} q${i + 1}`, L) })
     }
     if (n < 2) fail(`${w}: needs 2+ quiz questions`)
+    const types = new Set(u.lessons.flatMap((l) => l.quiz.map((q) => q.type)))
+    if (types.size < 2) fail(`${w}: quizzes should mix at least two question types`)
+    // levels must never get easier as the units go on (an honest A1 -> A2 progression)
+    const prev = course.grammarUnits[ui - 1]
+    if (prev && LEVELS.indexOf(u.level) < LEVELS.indexOf(prev.level)) fail(`${w}: level ${u.level} comes after ${prev.level}`)
   })
 
   course.pronunciationQuests.forEach((q) => {
@@ -108,6 +114,15 @@ for (const course of COURSE_LIST) {
 // counts in the META objects must match what exists
 const ko = COURSE_LIST.find((c) => c.code === 'ko')
 const pt = COURSE_LIST.find((c) => c.code === 'pt')
+if (KOREAN_META.hangulModuleCount !== ko.soundLessons.length) fail(`KOREAN_META.hangulModuleCount mismatch`)
+if (KOREAN_META.pronunciationQuestCount !== ko.pronunciationQuests.length) fail(`KOREAN_META.pronunciationQuestCount mismatch`)
+// the CEFR range the registry advertises must not be wider than what the units actually cover
+for (const [code, course] of [['ko', ko], ['pt', pt]]) {
+  const lang = LANGUAGES.find((l) => l.code === code)
+  const top = Math.max(...course.grammarUnits.map((u) => LEVELS.indexOf(u.level)))
+  const claimed = Math.max(...lang.cefr.map((l) => LEVELS.indexOf(l)))
+  if (claimed > top) fail(`${code}: the registry claims up to ${LEVELS[claimed]} but the units only reach ${LEVELS[top]}`)
+}
 if (KOREAN_META.grammarUnitCount !== ko.grammarUnits.length) fail(`KOREAN_META.grammarUnitCount ${KOREAN_META.grammarUnitCount} != ${ko.grammarUnits.length}`)
 if (PORTUGUESE_META.grammarUnitCount !== pt.grammarUnits.length) fail(`PORTUGUESE_META.grammarUnitCount mismatch`)
 if (PORTUGUESE_META.soundModuleCount !== pt.soundLessons.length) fail(`PORTUGUESE_META.soundModuleCount mismatch`)
