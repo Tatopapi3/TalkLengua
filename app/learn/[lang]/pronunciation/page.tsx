@@ -2,32 +2,45 @@
 
 import { use, useState, useEffect, useRef } from 'react'
 import Link from 'next/link'
-import { pronunciationQuests } from '@/content/korean/pronunciation'
+import { notFound } from 'next/navigation'
+import { getCourse } from '@/content/courses'
+import { LANGUAGES, targetFontClass } from '@/content/languages'
 import { useTTS } from '@/lib/speech/useTTS'
 import { useSTT } from '@/lib/speech/useSTT'
-import type { PronunciationQuest } from '@/content/korean/pronunciation'
+import type { PronunciationQuestN as PronunciationQuest } from '@/types'
 
 // ── helpers ──────────────────────────────────────────────────────────────────
 
+const stripAccents = (s: string) => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '')
+
 async function gradePronunciation(
+  languageCode: string,
   heard: string,
-  korean: string,
-  romanization: string,
+  target: string,
+  respelling: string,
   english: string
 ): Promise<{ correct: boolean; score: number; feedback: string }> {
   try {
     const res = await fetch('/api/grade', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ heard, korean, romanization, english }),
+      body: JSON.stringify({ languageCode, heard, target, respelling, english }),
     })
     if (!res.ok) throw new Error('grade failed')
     return await res.json()
   } catch {
     // fallback to simple match if API fails
-    const h = heard.trim().toLowerCase().replace(/[^a-z가-힣]/g, '')
-    const r = romanization.toLowerCase().replace(/[^a-z]/g, '')
-    const correct = h === r || h.includes(r) || r.includes(h)
+    let correct: boolean
+    if (languageCode === 'ko') {
+      const h = heard.trim().toLowerCase().replace(/[^a-z가-힣]/g, '')
+      const r = respelling.toLowerCase().replace(/[^a-z]/g, '')
+      correct = h === r || h.includes(r) || r.includes(h)
+    } else {
+      // Latin-script languages: the recognizer returns the written word, so compare spellings without accents
+      const h = stripAccents(heard.trim().toLowerCase()).replace(/[^a-z ]/g, '')
+      const t = stripAccents(target.toLowerCase()).replace(/[^a-z ]/g, '')
+      correct = h === t || h.includes(t)
+    }
     return { correct, score: correct ? 80 : 20, feedback: correct ? 'Good job!' : 'Keep practicing!' }
   }
 }
@@ -96,7 +109,8 @@ function ActiveQuest({
   const [streak, setStreak] = useState(0)
 
   const { speak, isSpeaking } = useTTS(lang)
-  const { isListening, transcript, error, startListening, stopListening, clearTranscript } = useSTT('ko')
+  const { isListening, transcript, error, startListening, stopListening, clearTranscript } = useSTT(lang)
+  const fontCls = targetFontClass(lang)
   const wasListeningRef = useRef(false)
 
   const word = quest.words[idx]
@@ -113,13 +127,13 @@ function ActiveQuest({
     const captured = transcript
     setHeard(captured)
     setResult('listening')
-    gradePronunciation(captured, word.korean, word.romanization, word.english).then(({ correct, feedback }) => {
+    gradePronunciation(lang, captured, word.target, word.respelling, word.english).then(({ correct, feedback }) => {
       setResult(correct ? 'correct' : 'wrong')
       setHeard(`${captured} — ${feedback}`)
       if (correct) setScore(s => s + 1)
       setStreak(s => correct ? s + 1 : 0)
     })
-  }, [isListening, transcript, word.korean, word.romanization, word.english])
+  }, [isListening, transcript, lang, word.target, word.respelling, word.english])
 
   useEffect(() => {
     if (error) setResult('error')
@@ -185,10 +199,14 @@ function ActiveQuest({
           'border-white/10 bg-white/3'
         }`}>
 
-        <p className="text-8xl font-bold mb-3 tracking-tight">{word.korean}</p>
-        <p className="text-gray-400 text-sm mb-1">{word.romanization}</p>
+        <p className={`${word.target.length <= 5 ? 'text-8xl' : word.target.length <= 9 ? 'text-6xl' : 'text-4xl'} ${fontCls} font-bold mb-3 tracking-tight`}>{word.target}</p>
+        <p className={`text-gray-400 text-sm mb-1 ${lang === 'ko' ? '' : 'font-mono'}`}>{word.respelling}</p>
         <p className="text-gray-500 text-xs">{word.english}</p>
-        <p className="text-violet-400/60 text-xs mb-6">Say: <span className="text-violet-300 font-semibold">{word.romanization.replace(/-/g, '')}</span></p>
+        {lang === 'ko' ? (
+          <p className="text-violet-400/60 text-xs mb-6">Say: <span className="text-violet-300 font-semibold">{word.respelling.replace(/-/g, '')}</span></p>
+        ) : (
+          <p className="text-violet-400/60 text-xs mb-6">Say the word out loud, then press Stop &amp; Grade</p>
+        )}
 
         {word.tip && (
           <p className="text-xs text-violet-300/70 italic mb-6 max-w-xs mx-auto">
@@ -198,7 +216,7 @@ function ActiveQuest({
 
         {/* listen first */}
         <button
-          onClick={() => speak(word.korean)}
+          onClick={() => speak(word.target)}
           disabled={isSpeaking}
           className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-white/5 hover:bg-white/10 border border-white/10 text-sm text-gray-300 transition-all mb-6 disabled:opacity-50"
         >
@@ -216,13 +234,13 @@ function ActiveQuest({
           <div className="mb-4 space-y-1">
             <p className="text-red-400 font-bold">✗ Not quite</p>
             <p className="text-xs text-gray-400">{heard}</p>
-            <p className="text-xs text-gray-500">Target: <span className="text-violet-300">{word.korean} · {word.romanization}</span></p>
+            <p className="text-xs text-gray-500">Target: <span className="text-violet-300">{word.target} · {word.respelling}</span></p>
           </div>
         )}
         {result === 'error' && (
           <div className="mb-4 space-y-1">
             <p className="text-amber-400 font-bold">Nothing heard — try again</p>
-            <p className="text-xs text-gray-400">Say it out loud: <span className="text-white font-semibold">{word.romanization.replace(/-/g, '')}</span> — speak clearly and close to your mic</p>
+            <p className="text-xs text-gray-400">Say it out loud: <span className="text-white font-semibold">{lang === 'ko' ? word.respelling.replace(/-/g, '') : word.target}</span> — speak clearly and close to your mic</p>
           </div>
         )}
         {result === 'listening' && isListening && (
@@ -357,6 +375,10 @@ function QuestResults({
 
 export default function PronunciationPage({ params }: { params: Promise<{ lang: string }> }) {
   const { lang } = use(params)
+  const course = getCourse(lang)
+  if (!course) notFound()
+  const pronunciationQuests = course.pronunciationQuests
+  const languageName = LANGUAGES.find(l => l.code === lang)?.name ?? 'the language'
   const [activeQuest, setActiveQuest] = useState<PronunciationQuest | null>(null)
   const [lastScore, setLastScore] = useState<number | null>(null)
   const [showResults, setShowResults] = useState(false)
@@ -387,7 +409,7 @@ export default function PronunciationPage({ params }: { params: Promise<{ lang: 
     <main className="min-h-screen bg-gray-950 text-white">
       <nav className="flex items-center justify-between px-6 py-4 border-b border-white/10">
         <Link href={`/learn/${lang}`} className="flex items-center gap-2 text-sm text-gray-400 hover:text-white transition-colors">
-          ← Korean
+          ← {languageName}
         </Link>
         <div className="flex items-center gap-2">
           <span className="text-lg">🎤</span>
@@ -400,9 +422,9 @@ export default function PronunciationPage({ params }: { params: Promise<{ lang: 
         {!activeQuest ? (
           <>
             <div className="mb-8">
-              <h1 className="text-2xl font-bold mb-2">Speak Korean 🎤</h1>
+              <h1 className="text-2xl font-bold mb-2">Speak {languageName} 🎤</h1>
               <p className="text-gray-400 text-sm">
-                Each quest gives you Korean words to say out loud. The app listens and checks your pronunciation. Use Chrome for best results.
+                Each quest gives you {languageName} words to say out loud. The app listens and checks your pronunciation. Use Chrome for best results.
               </p>
             </div>
 
