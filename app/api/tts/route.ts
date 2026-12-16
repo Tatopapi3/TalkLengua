@@ -2,9 +2,11 @@ import OpenAI from 'openai'
 import { NextRequest, NextResponse } from 'next/server'
 import { clientIp, rateLimit, tooManyRequests } from '@/lib/apiGuard'
 
-const openai = new OpenAI({ apiKey: process.env.OPENAI_API_KEY })
+// Created on first use so the app still builds and starts (and the route answers with a clean error) without a key.
+let openai: OpenAI | null = null
 
-// nova = warm female voice, works well for Korean
+// nova = warm female voice. The model reads the language from the text itself, so it works for Korean and
+// Brazilian Portuguese without a language setting.
 const VOICE = 'nova'
 
 export async function POST(req: NextRequest) {
@@ -20,6 +22,7 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: 'text is too long' }, { status: 413 })
     }
 
+    openai ??= new OpenAI({ apiKey: process.env.OPENAI_API_KEY })
     const response = await openai.audio.speech.create({
       model: 'tts-1-hd',
       voice: VOICE,

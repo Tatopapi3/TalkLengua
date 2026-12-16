@@ -5,7 +5,8 @@ import { clientIp, rateLimit, tooManyRequests } from '@/lib/apiGuard'
 // A few seconds of speech is well under this; it stops someone sending huge files to Whisper.
 const MAX_AUDIO_BYTES = 2 * 1024 * 1024
 
-const openai = new OpenAI({ apiKey: process.env.OPENAI_API_KEY })
+// Created on first use so the app builds and starts without a key.
+let openai: OpenAI | null = null
 
 export async function POST(req: NextRequest) {
   try {
@@ -19,6 +20,7 @@ export async function POST(req: NextRequest) {
     if (!audio || typeof audio === 'string') return NextResponse.json({ error: 'No audio' }, { status: 400 })
     if (audio.size > MAX_AUDIO_BYTES) return NextResponse.json({ error: 'Audio too large' }, { status: 413 })
 
+    openai ??= new OpenAI({ apiKey: process.env.OPENAI_API_KEY })
     const transcription = await openai.audio.transcriptions.create({
       model: 'whisper-1',
       file: audio,
