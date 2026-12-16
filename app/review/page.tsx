@@ -3,8 +3,8 @@
 import { useEffect, useState } from 'react'
 import Link from 'next/link'
 import { getReviewQuestions } from '@/lib/progress/store'
-import { koreanGrammarUnits } from '@/content/korean/grammar'
-import { hangulLessons } from '@/content/korean/hangul'
+import { allQuestionsByLanguage } from '@/content/courses'
+import { targetFontClass } from '@/content/languages'
 import { checkAnswer } from '@/lib/quiz/engine'
 import { SpeakButton } from '@/components/ui/SpeakButton'
 import { MicButton } from '@/components/ui/MicButton'
@@ -12,7 +12,7 @@ import { ThemeToggle } from '@/components/ui/ThemeToggle'
 import type { QuizQuestion } from '@/types'
 
 export default function ReviewPage() {
-  const [reviewItems, setReviewItems] = useState<QuizQuestion[]>([])
+  const [reviewItems, setReviewItems] = useState<(QuizQuestion & { languageCode: string })[]>([])
   const [loaded, setLoaded] = useState(false)
   const [index, setIndex] = useState(0)
   const [selected, setSelected] = useState<string | null>(null)
@@ -23,13 +23,11 @@ export default function ReviewPage() {
 
   useEffect(() => {
     const toReview = getReviewQuestions()
-    const allQuestions: QuizQuestion[] = [
-      ...hangulLessons.flatMap(l => l.quiz as QuizQuestion[]),
-      ...koreanGrammarUnits.flatMap(u => u.lessons.flatMap(l => l.quiz as QuizQuestion[])),
-    ]
+    const allQuestions = allQuestionsByLanguage()
     const matched = toReview
-      .map(r => allQuestions.find(q => q.id === r.questionId))
-      .filter((q): q is QuizQuestion => q !== undefined)
+      .map(r => allQuestions.find(x => x.question.id === r.questionId))
+      .filter((x): x is NonNullable<typeof x> => x !== undefined)
+      .map(x => ({ ...x.question, languageCode: x.languageCode }))
     setReviewItems(matched)
     setLoaded(true)
   }, [])
@@ -126,8 +124,8 @@ export default function ReviewPage() {
 
         <p className="text-xs text-gray-500 uppercase tracking-widest mb-4">{currentQ.grammarTopic}</p>
         <div className="flex items-start gap-3 mb-8">
-          <h2 className="text-xl font-bold font-korean flex-1">{currentQ.prompt}</h2>
-          <SpeakButton text={currentQ.prompt} lang="ko" size="sm" />
+          <h2 className={`text-xl font-bold ${targetFontClass(currentQ.languageCode)} flex-1`}>{currentQ.prompt}</h2>
+          {(currentQ.audio ?? currentQ.prompt) !== '' && <SpeakButton text={currentQ.audio ?? currentQ.prompt} lang={currentQ.languageCode} size="sm" />}
         </div>
 
         {/* Multiple choice */}
@@ -148,7 +146,7 @@ export default function ReviewPage() {
                     setSelected(option)
                     submitAnswer(option)
                   }}
-                  className={`${style} rounded-xl px-5 py-4 text-left font-medium font-korean transition-all`}
+                  className={`${style} rounded-xl px-5 py-4 text-left font-medium ${targetFontClass(currentQ.languageCode)} transition-all`}
                 >
                   {option}
                 </button>
@@ -168,9 +166,9 @@ export default function ReviewPage() {
                 onKeyDown={e => e.key === 'Enter' && submitAnswer(fillInput)}
                 disabled={isCorrect !== null}
                 placeholder="Type your answer..."
-                className="flex-1 bg-gray-900 border border-white/10 rounded-xl px-4 py-3 text-white font-korean focus:outline-none focus:border-violet-500 disabled:opacity-60"
+                className={`flex-1 bg-gray-900 border border-white/10 rounded-xl px-4 py-3 text-white ${targetFontClass(currentQ.languageCode)} focus:outline-none focus:border-violet-500 disabled:opacity-60`}
               />
-              <MicButton lang="ko" onResult={text => setFillInput(text)} disabled={isCorrect !== null} />
+              <MicButton lang={currentQ.languageCode} onResult={text => setFillInput(text)} disabled={isCorrect !== null} />
               <button
                 onClick={() => submitAnswer(fillInput)}
                 disabled={isCorrect !== null || !fillInput.trim()}
@@ -209,9 +207,9 @@ export default function ReviewPage() {
             {!isCorrect && (
               <div className="flex items-center gap-2">
                 <p className="text-sm text-gray-300">
-                  Correct: <span className="font-korean font-bold text-white">{currentQ.correctAnswer}</span>
+                  Correct: <span className={`${targetFontClass(currentQ.languageCode)} font-bold text-white`}>{currentQ.correctAnswer}</span>
                 </p>
-                <SpeakButton text={currentQ.correctAnswer} lang="ko" size="sm" />
+                <SpeakButton text={currentQ.correctAnswer} lang={currentQ.languageCode} size="sm" />
               </div>
             )}
           </div>

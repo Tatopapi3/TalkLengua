@@ -3,13 +3,12 @@
 import { useEffect, useState } from 'react'
 import Link from 'next/link'
 import { getProgress, getWeakTopics, getAccuracy } from '@/lib/progress/store'
-import { koreanGrammarUnits } from '@/content/korean/grammar'
-import { hangulLessons } from '@/content/korean/hangul'
+import { COURSE_LIST, getCourse } from '@/content/courses'
+import { LANGUAGES } from '@/content/languages'
 import { ThemeToggle } from '@/components/ui/ThemeToggle'
 
-const TOTAL_LESSONS = koreanGrammarUnits.length + hangulLessons.length
-
 export default function ProgressPage() {
+  const [lang, setLang] = useState<'ko' | 'pt'>('ko')
   const [xp, setXp] = useState(0)
   const [completedLessons, setCompletedLessons] = useState<string[]>([])
   const [accuracy, setAccuracy] = useState(0)
@@ -20,18 +19,21 @@ export default function ProgressPage() {
     const progress = getProgress()
     setXp(progress.xp)
     setCompletedLessons(progress.completedLessons)
-    setTotalAttempts(progress.attempts.length)
-    setAccuracy(getAccuracy())
-    setWeakTopics(getWeakTopics())
-  }, [])
+    setTotalAttempts(progress.attempts.filter(a => (a.languageCode ?? 'ko') === lang).length)
+    setAccuracy(getAccuracy(lang))
+    setWeakTopics(getWeakTopics(lang))
+  }, [lang])
 
-  const completedCount = completedLessons.length
-  const completionPct = Math.round((completedCount / TOTAL_LESSONS) * 100)
-
-  const completedHangul = hangulLessons.filter(l => completedLessons.includes(l.id))
-  const completedGrammar = koreanGrammarUnits.filter(u =>
+  const course = getCourse(lang)!
+  const language = LANGUAGES.find(l => l.code === lang)!
+  const soundLabel = lang === 'ko' ? 'Hangul modules' : 'Sound modules'
+  const TOTAL_LESSONS = course.soundLessons.length + course.grammarUnits.length
+  const completedHangul = course.soundLessons.filter(l => completedLessons.includes(l.id))
+  const completedGrammar = course.grammarUnits.filter(u =>
     u.lessons.some(l => completedLessons.includes(l.id))
   )
+  const completedCount = completedHangul.length + completedGrammar.length
+  const completionPct = Math.round((completedCount / TOTAL_LESSONS) * 100)
 
   return (
     <main className="min-h-screen bg-gray-950 text-white">
@@ -41,7 +43,7 @@ export default function ProgressPage() {
           <span className="text-xl font-bold tracking-tight">TalkLengua</span>
         </Link>
         <div className="flex items-center gap-3">
-          <Link href="/learn/ko" className="text-sm text-gray-400 hover:text-white transition-colors">
+          <Link href={`/learn/${lang}`} className="text-sm text-gray-400 hover:text-white transition-colors">
             ← Back to lessons
           </Link>
           <ThemeToggle />
@@ -50,7 +52,23 @@ export default function ProgressPage() {
 
       <div className="max-w-3xl mx-auto px-6 py-12">
         <h1 className="text-3xl font-bold mb-2">Your Progress</h1>
-        <p className="text-gray-400 mb-10">🇰🇷 Korean · A1</p>
+        <p className="text-gray-400 mb-4">{language.flag} {language.name} · {language.cefr.join('–')}</p>
+        <div className="inline-flex rounded-full bg-white/5 border border-white/10 p-1 text-sm mb-10" role="tablist" aria-label="Language">
+          {COURSE_LIST.map(c => {
+            const l = LANGUAGES.find(x => x.code === c.code)!
+            return (
+              <button
+                key={c.code}
+                role="tab"
+                aria-selected={lang === c.code}
+                onClick={() => setLang(c.code as 'ko' | 'pt')}
+                className={`px-4 py-1.5 rounded-full font-semibold transition-colors ${lang === c.code ? 'bg-violet-600 text-white' : 'text-gray-400 hover:text-white'}`}
+              >
+                {l.flag} {l.name}
+              </button>
+            )
+          })}
+        </div>
 
         {/* Stats grid */}
         <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 mb-10">
@@ -82,12 +100,12 @@ export default function ProgressPage() {
           </div>
           <div className="grid grid-cols-2 gap-4 text-sm">
             <div>
-              <span className="text-gray-400">Hangul modules: </span>
-              <span className="text-white font-medium">{completedHangul.length}/{hangulLessons.length}</span>
+              <span className="text-gray-400">{soundLabel}: </span>
+              <span className="text-white font-medium">{completedHangul.length}/{course.soundLessons.length}</span>
             </div>
             <div>
               <span className="text-gray-400">Grammar units: </span>
-              <span className="text-white font-medium">{completedGrammar.length}/{koreanGrammarUnits.length}</span>
+              <span className="text-white font-medium">{completedGrammar.length}/{course.grammarUnits.length}</span>
             </div>
           </div>
         </div>
@@ -123,25 +141,25 @@ export default function ProgressPage() {
         </div>
 
         {/* Completed lessons */}
-        {completedLessons.length > 0 && (
+        {completedCount > 0 && (
           <div className="bg-gray-900 border border-white/10 rounded-2xl p-6">
             <h2 className="font-semibold mb-4">Completed Lessons</h2>
             <div className="space-y-2">
               {completedHangul.map(l => (
                 <Link
                   key={l.id}
-                  href={`/learn/ko/hangul/${l.id}`}
+                  href={`/learn/${lang}/${course.soundsPath}/${l.id}`}
                   className="flex items-center gap-3 py-2 hover:text-violet-300 transition-colors group"
                 >
                   <span className="text-green-500 text-sm">✓</span>
-                  <span className="text-sm text-gray-300 group-hover:text-violet-300 transition-colors">Hangul: {l.title}</span>
+                  <span className="text-sm text-gray-300 group-hover:text-violet-300 transition-colors">{lang === 'ko' ? 'Hangul' : 'Sounds'}: {l.title}</span>
                   <span className="text-xs text-gray-600 ml-auto">Replay →</span>
                 </Link>
               ))}
               {completedGrammar.map(u => (
                 <Link
                   key={u.id}
-                  href={`/learn/ko/unit/${u.id}`}
+                  href={`/learn/${lang}/unit/${u.id}`}
                   className="flex items-center gap-3 py-2 hover:text-violet-300 transition-colors group"
                 >
                   <span className="text-green-500 text-sm">✓</span>
@@ -153,12 +171,12 @@ export default function ProgressPage() {
           </div>
         )}
 
-        {completedLessons.length === 0 && totalAttempts === 0 && (
+        {completedCount === 0 && totalAttempts === 0 && (
           <div className="text-center py-12">
-            <div className="text-5xl mb-4">🇰🇷</div>
+            <div className="text-5xl mb-4">{language.flag}</div>
             <h2 className="text-xl font-semibold mb-2">Ready to start?</h2>
             <p className="text-gray-400 mb-6 text-sm">Complete your first lesson to see your progress here.</p>
-            <Link href="/learn/ko" className="bg-violet-600 hover:bg-violet-500 text-white font-semibold px-6 py-3 rounded-xl transition-colors">
+            <Link href={`/learn/${lang}`} className="bg-violet-600 hover:bg-violet-500 text-white font-semibold px-6 py-3 rounded-xl transition-colors">
               Start learning →
             </Link>
           </div>
