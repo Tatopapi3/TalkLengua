@@ -16,8 +16,8 @@ export const LANGUAGES: Language[] = [
     name: 'Portuguese',
     nativeName: 'Português',
     flag: '🇧🇷',
-    cefr: ['A1', 'A2', 'B1'],
-    hasConversationPartner: false,
+    cefr: ['A1'],
+    hasConversationPartner: true,
     hasScript: false,
   },
   {
@@ -69,3 +69,10 @@ export const LANGUAGES: Language[] = [
 ]
 
 export const PRIMARY_LANGUAGE = LANGUAGES[0] // Korean
+
+/** Languages with a playable course (Korean and Portuguese); the rest are shown as "coming later". */
+export const PRIMARY_LANGUAGES = LANGUAGES.filter(l => l.code === 'ko' || l.code === 'pt')
+export const LATER_LANGUAGES = LANGUAGES.filter(l => l.code !== 'ko' && l.code !== 'pt')
+
+/** Korean uses Noto Sans KR for target-language text; Latin-script languages use the default font. */
+export const targetFontClass = (code: string) => (code === 'ko' ? 'font-korean' : '')

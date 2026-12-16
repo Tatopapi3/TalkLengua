@@ -1,4 +1,5 @@
 export { basicConsonants, basicVowels, compoundVowels, tenseConsonants, hangulLessons, syllableExamples } from './hangul'
+import { koreanGrammarUnits } from './grammar'
 export { koreanGrammarUnits } from './grammar'
 
 export const KOREAN_META = {
@@ -11,6 +12,6 @@ export const KOREAN_META = {
   hasScript: true,
   scriptName: 'Hangul',
   scriptRequired: true, // must complete hangul before grammar unlocks
-  grammarUnitCount: 16,
+  grammarUnitCount: koreanGrammarUnits.length, // derived (the earlier hard-coded 16 was a plan, not what exists)
   tagline: 'From Hangul to fluency — the deepest Korean course available.',
 }
