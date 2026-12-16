@@ -2,12 +2,12 @@
 
 **An AI language tutor you can actually talk to. Korean and Brazilian Portuguese first, more languages after that.**
 
-[![Live](https://img.shields.io/badge/live-hyeotalk.vercel.app-7c3aed)](https://hyeotalk.vercel.app)
+[![Live](https://img.shields.io/badge/live-talklengua.vercel.app-7c3aed)](https://talklengua.vercel.app)
 ![Next.js](https://img.shields.io/badge/Next.js-16-black)
 ![TypeScript](https://img.shields.io/badge/TypeScript-5-3178c6)
 ![Claude](https://img.shields.io/badge/AI-Claude-d97706)
 
-Live app: **<https://hyeotalk.vercel.app>** (the Vercel project kept its original address; the app itself is TalkLengua).
+Live app: **<https://talklengua.vercel.app>** (the earlier hyeotalk.vercel.app address still works for existing links).
 
 ![TalkLengua home page](docs/screenshots/home.png)
 
@@ -22,17 +22,17 @@ Both courses have the same shape: learn the sounds, work through grammar units w
 | | 🇰🇷 Korean | 🇧🇷 Portuguese (Brazil) |
 | --- | --- | --- |
 | Sounds | 3 Hangul modules | 4 modules: vowels & accents, nasal vowels, tricky consonants, stress & spelling marks |
-| Grammar units | 5 (A1) | 10 (A1) |
-| Quiz questions | 19 | 55 |
-| Pronunciation Quests | 5 quests, 27 words | 7 quests, 37 words, each with an English-friendly respelling and a tip |
+| Grammar units | 13 (9 A1 + 4 A2) | 10 (A1) |
+| Quiz questions | 68 | 55 |
+| Pronunciation Quests | 8 quests, 46 words, each with romanization, meaning and a tip | 7 quests, 37 words, each with an English-friendly respelling and a tip |
 | AI conversation | 6 scenarios, 3 speech levels (반말, 요체, 합쇼체) | 6 scenarios, 3 registers (Informal, Neutral, Formal: você / tu / o senhor) |
 | Speech recognition | `ko-KR` | `pt-BR` |
 
 ### 🇰🇷 Korean
 
 - **Learn Hangul from scratch**: basic vowels, basic consonants and syllable blocks, with character tables, romanization and audio.
-- **Grammar units** in order, each with an explanation, examples and quizzes: SOV word order, topic particles 은/는, subject particles 이/가, object particles 을/를, and speech levels (존댓말 vs 반말).
-- **Pronunciation Quests**: vowel sounds, greetings, numbers, food and daily phrases.
+- **13 grammar units** in order, each with an explanation, examples and quizzes that mix multiple choice, fill-in-the-blank and sentence reordering. A1: SOV word order, topic 은/는, subject 이/가, object 을/를, speech levels (존댓말 vs 반말), to be (이에요/예요, 아니에요), present tense (아요/어요), places and existence (있어요/없어요, 에, 에서) and negation (안, 못, -지 않아요). A2: numbers and counters (native vs Sino-Korean), past tense (았/었어요), plans and wishes (-(으)ㄹ 거예요, -고 싶어요) and polite requests (-(으)세요, 주세요).
+- **Pronunciation Quests**: vowel sounds, greetings, numbers 1-5, food, daily phrases, the plain / aspirated / tense consonant contrast (달 · 딸 · 탈), final consonants (받침) and numbers 6-10 with money.
 - **Conversation** with Claude at three formality levels; replies come back in Korean with structured corrections.
 
 ### 🇧🇷 Portuguese (pt-BR)
@@ -86,7 +86,7 @@ Russian, Spanish, English, French and German are registered in `content/language
 3. Claude Haiku replies with JSON: `{ "correct", "score", "feedback" }`. The prompt tells it to be generous with beginners, so a phonetically close attempt counts. For Portuguese it knows the recognizer returns written words, so the right spelling (accents ignored) counts as correct.
 4. If grading fails or the transcript is empty, the page falls back to a simple comparison instead of breaking (accent-insensitive for Portuguese).
 
-Earlier versions used OpenAI Whisper for transcription. The `/api/transcribe` route and `useWhisper` hook are still in the repo, but the app currently uses the browser recognizer because feedback is instant and it costs nothing.
+Earlier versions used OpenAI Whisper for transcription; it was removed. The app uses the browser recognizer because feedback is instant and it costs nothing.
 
 ## Tech stack
 
@@ -113,8 +113,7 @@ Next.js route handlers (app/api/*)       every route: rate limit per IP + bounde
  ├─ /converse   Claude Sonnet → reply in Korean or pt-BR + corrections JSON
  ├─ /grade      Claude Haiku  → pronunciation score (Korean or Portuguese prompt)
  ├─ /explain    Claude + Supabase explainer_cache
- ├─ /tts        OpenAI speech
- └─ /transcribe OpenAI Whisper (kept, unused)
+ └─ /tts        OpenAI speech
 ```
 
 The AI routes spend the owner's API credits and need no sign-in, so each one validates input size and is rate limited per IP. The limiter is in-memory (a speed bump per serverless instance, not a global quota); a shared store is the upgrade path.
@@ -150,7 +149,7 @@ Validates every lesson in both courses: unique ids, each multiple-choice answer 
 | Variable | Used by | Purpose |
 | --- | --- | --- |
 | `ANTHROPIC_API_KEY` | `/api/converse`, `/api/grade`, `/api/explain` | Claude |
-| `OPENAI_API_KEY` | `/api/tts`, `/api/transcribe` | Text to speech (and the unused Whisper route) |
+| `OPENAI_API_KEY` | `/api/tts` | Text to speech |
 | `NEXT_PUBLIC_SUPABASE_URL` | Supabase clients | Project URL |
 | `NEXT_PUBLIC_SUPABASE_ANON_KEY` | browser/server clients | Public anon key |
 | `SUPABASE_SERVICE_ROLE_KEY` | `/api/explain` | Server-side cache writes. Never expose it to the browser. |
@@ -166,7 +165,7 @@ app/
   learn/[lang]/unit/[unitId]/       grammar lessons + quizzes
   learn/[lang]/pronunciation/       Pronunciation Quests
   conversation/  review/  progress/
-  api/{converse,grade,explain,tts,transcribe}/
+  api/{converse,grade,explain,tts}/
 components/  learn/ (SoundLessonView)  conversation/  ui/
 content/
   languages.ts                      language registry (ko, pt, ru, es, en, fr, de)
@@ -183,7 +182,9 @@ supabase/schema.sql
 - [x] **Portuguese course (pt-BR)**: sounds, 10 A1 grammar units, quizzes, pronunciation quests, and a conversation prompt with registers (você / tu / o senhor)
 - [ ] Native-speaker review of the Portuguese content (and the respelling approximations)
 - [ ] Portuguese: past tense (pretérito perfeito), more verbs, A2 units, listening exercises
-- [ ] Finish the Korean course: more grammar units (A1 to B2), vocabulary quests, listening exercises
+- [x] **Korean A1–A2**: Hangul, 13 grammar units, 8 pronunciation quests
+- [ ] Native-speaker review of the Korean grammar notes and quiz wording
+- [ ] Korean: connecting sentences and giving reasons (그리고, 그래서, -아서/어서), comparisons, then B1 grammar; vocabulary quests and listening exercises
 - [ ] Accounts and cloud progress (the Supabase tables exist; the app still saves progress in the browser)
 - [ ] Spaced repetition for the review queue
 - [ ] Second-focus languages: Spanish, French, German, Russian, English
@@ -191,4 +192,4 @@ supabase/schema.sql
 
 ## Author
 
-Built by **Juan Fernandez**, AI Product Engineer. Live at [hyeotalk.vercel.app](https://hyeotalk.vercel.app) · Source at [github.com/Tatopapi3/TalkLengua](https://github.com/Tatopapi3/TalkLengua).
+Built by **Juan Fernandez**, AI Product Engineer. Live at [talklengua.vercel.app](https://talklengua.vercel.app) · Source at [github.com/Tatopapi3/TalkLengua](https://github.com/Tatopapi3/TalkLengua).
