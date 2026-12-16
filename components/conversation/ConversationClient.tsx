@@ -129,6 +129,7 @@ export default function ConversationClient({ initialLang }: { initialLang: Lang 
         }),
       })
       const data = await res.json()
+      if (!res.ok || typeof data.response !== 'string') throw new Error('converse failed')
       setMessages([...updatedHistory, {
         role: 'assistant',
         content: data.response,

@@ -19,7 +19,7 @@ export const portugueseSoundLessons: SoundLesson[] = [
       { spelling: 'i', respelling: 'VEE-dah', example: 'vida', exampleEnglish: 'life', note: 'Always "ee" as in "see".' },
       { spelling: 'ó', respelling: 'ah-VAW', example: 'avó', exampleEnglish: 'grandmother', note: 'Acute accent: open "aw" as in "law".' },
       { spelling: 'ô', respelling: 'ah-VOH', example: 'avô', exampleEnglish: 'grandfather', note: 'Circumflex: closed "oh", without the English "ow" glide.' },
-      { spelling: 'u', respelling: 'LOO-ah', example: 'lua', exampleEnglish: 'moon', note: 'Always "oo" as in "moon". The letter u is silent in gue/gui/que/qui (queijo = KAY-zhoo).' },
+      { spelling: 'u', respelling: 'LOO-ah', example: 'lua', exampleEnglish: 'moon', note: 'Always "oo" as in "moon". The letter u is usually silent in gue/gui/que/qui (queijo = KAY-zhoo, guerra = GEH-hah).' },
       { spelling: '-e (end of word)', respelling: 'NOH-mee', example: 'nome', exampleEnglish: 'name', note: 'Unstressed final -e sounds like "ee".' },
       { spelling: '-o (end of word)', respelling: 'GAH-too', example: 'gato', exampleEnglish: 'cat', note: 'Unstressed final -o sounds like "oo".' },
     ],
@@ -72,7 +72,7 @@ export const portugueseSoundLessons: SoundLesson[] = [
     emoji: '👃',
     description: 'ã, õ, ão, ãe, õe and the -m / -n endings: the sound that makes Portuguese sound Portuguese',
     intro:
-      'A tilde (~) or an m/n after a vowel makes it NASAL: the air goes through your nose and the m or n is not pronounced as a separate consonant. In the respellings, ~ marks a nasal vowel. Say "ah" while gently pinching your nose: if your nose buzzes, it is nasal.',
+      'A tilde (~) or an m/n after a vowel makes it NASAL: the air goes through your nose and the m or n is not pronounced as a separate consonant. In the respellings, ~ marks a nasal vowel. Test it: rest a finger on the side of your nose and say "pão". You should feel a buzz; for an oral vowel like "pá" you will not.',
     entries: [
       { spelling: 'ã', respelling: 'eer-MAH~', example: 'irmã', exampleEnglish: 'sister', note: 'Nasal "ah". Also: manhã (morning), maçã (apple).' },
       { spelling: 'ão', respelling: 'POW~', example: 'pão', exampleEnglish: 'bread', note: 'The most famous Portuguese sound: a nasal "ow", as in "now". Plural: pães, mãos, aviões.' },
