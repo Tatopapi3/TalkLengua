@@ -6,7 +6,7 @@ export const LANGUAGES: Language[] = [
     name: 'Korean',
     nativeName: '한국어',
     flag: '🇰🇷',
-    cefr: ['A1', 'A2', 'B1', 'B2'],
+    cefr: ['A1', 'A2'],
     hasConversationPartner: true,
     hasScript: true,
     scriptName: 'Hangul',

@@ -22,8 +22,10 @@ export interface Course {
     soundsBlurb: string
     soundIcons: string[]
     pronunciationBlurb: string
-    /** Locked "coming soon" rows shown after the real units (Korean keeps its roadmap rows). */
+    /** Locked "coming soon" rows shown after the real units. */
     comingUnits: number
+    /** The dashed "Coming next" note under the units (shown when there are no locked rows). */
+    comingNext: string
   }
   conversationHref: string
 }
@@ -39,13 +41,14 @@ const korean: Course = {
   })),
   ui: {
     intro:
-      'Start with Hangul — you must complete the alphabet before grammar lessons unlock. Then work through grammar units in order, or jump to any completed lesson to review.',
+      'Start with Hangul, the Korean alphabet: it takes about an hour and makes everything else readable. Then work through the grammar units in order (nothing is locked, so you can jump around to review), practise out loud, and chat with the AI partner.',
     soundsBadge: 'START HERE',
     soundsHeading: 'Hangul — Korean Alphabet',
-    soundsBlurb: 'Complete all three Hangul modules to unlock grammar lessons.',
+    soundsBlurb: 'Three short modules: vowels, consonants and syllable blocks. Recommended first, but nothing is locked.',
     soundIcons: ['🔤', '🔡', '🧱'],
     pronunciationBlurb: 'Speak Korean words out loud — the app listens and scores you',
-    comingUnits: 11,
+    comingUnits: 0,
+    comingNext: 'More A2 units (connecting sentences with 그리고 / 그래서, giving reasons with -아서/어서, comparing) and the first B1 grammar.',
   },
   conversationHref: '/conversation',
 }
@@ -65,6 +68,7 @@ const portuguese: Course = {
     soundIcons: ['🔤', '👃', '🔡', '🧱'],
     pronunciationBlurb: 'Speak Portuguese words out loud — the app listens and scores you',
     comingUnits: 0,
+    comingNext: 'The past tense (pretérito perfeito), more verbs and A2 units on food, travel and daily life.',
   },
   conversationHref: '/conversation?lang=pt',
 }

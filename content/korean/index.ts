@@ -1,5 +1,7 @@
 export { basicConsonants, basicVowels, compoundVowels, tenseConsonants, hangulLessons, syllableExamples } from './hangul'
 import { koreanGrammarUnits } from './grammar'
+import { hangulLessons } from './hangul'
+import { pronunciationQuests } from './pronunciation'
 export { koreanGrammarUnits } from './grammar'
 
 export const KOREAN_META = {
@@ -7,11 +9,13 @@ export const KOREAN_META = {
   name: 'Korean',
   nativeName: '한국어',
   flag: '🇰🇷',
-  cefr: ['A1', 'A2', 'B1', 'B2'] as const,
+  cefr: ['A1', 'A2'] as const, // what the course teaches today: Hangul plus A1-A2 grammar (B1/B2 are not written yet)
   hasConversationPartner: true,
   hasScript: true,
   scriptName: 'Hangul',
-  scriptRequired: true, // must complete hangul before grammar unlocks
-  grammarUnitCount: koreanGrammarUnits.length, // derived (the earlier hard-coded 16 was a plan, not what exists)
-  tagline: 'From Hangul to fluency — the deepest Korean course available.',
+  scriptRequired: false, // Hangul first is recommended, but nothing is locked
+  hangulModuleCount: hangulLessons.length,
+  pronunciationQuestCount: pronunciationQuests.length,
+  grammarUnitCount: koreanGrammarUnits.length, // derived from the content so it can never drift
+  tagline: 'Korean from your first letter to your first conversations: Hangul, A1–A2 grammar and speaking practice.',
 }

@@ -160,7 +160,7 @@ export default async function LearnPage({ params }: { params: Promise<{ lang: st
 
                 {course.ui.comingUnits === 0 && (
                   <div className="bg-gray-900/50 border border-dashed border-white/10 rounded-2xl p-5 text-sm text-gray-500">
-                    <span className="font-semibold text-gray-400">Coming next:</span> the past tense (pretérito perfeito), more verbs and A2 units on food, travel and daily life.
+                    <span className="font-semibold text-gray-400">Coming next:</span> {course.ui.comingNext}
                   </div>
                 )}
               </div>
