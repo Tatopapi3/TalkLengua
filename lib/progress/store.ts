@@ -15,12 +15,17 @@ export interface ProgressStore {
   attempts: QuizAttemptRecord[]
 }
 
-const KEY = 'hyeotalk_progress'
+const KEY = 'talklengua_progress'
+const LEGACY_KEY = 'hyeotalk_progress' // the app's earlier name: migrate saved progress once
 
 function load(): ProgressStore {
   if (typeof window === 'undefined') return { xp: 0, completedLessons: [], attempts: [] }
   try {
-    const raw = localStorage.getItem(KEY)
+    let raw = localStorage.getItem(KEY)
+    if (!raw) {
+      raw = localStorage.getItem(LEGACY_KEY)
+      if (raw) localStorage.setItem(KEY, raw)
+    }
     return raw ? JSON.parse(raw) : { xp: 0, completedLessons: [], attempts: [] }
   } catch {
     return { xp: 0, completedLessons: [], attempts: [] }

@@ -7,8 +7,8 @@ const inter = Inter({ subsets: ['latin'], variable: '--font-inter' })
 const notoKr = Noto_Sans_KR({ subsets: ['latin'], variable: '--font-noto-kr', weight: ['400', '500', '700'] })
 
 export const metadata: Metadata = {
-  title: 'HyeoTalk — Learn Korean with AI',
-  description: 'Practice Korean conversations with an AI tutor, learn Hangul, and get instant grammar corrections. AI-powered language learning app.',
+  title: 'TalkLengua — Learn Korean and Portuguese with AI',
+  description: 'Learn Korean and Portuguese by speaking: an AI conversation partner, pronunciation practice with instant feedback, and grammar lessons with corrections.',
 }
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
