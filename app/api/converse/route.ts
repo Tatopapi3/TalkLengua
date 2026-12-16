@@ -35,6 +35,12 @@ const KOREAN_FORMALITY: Record<string, string> = {
   formal: '합쇼체 (hapshyo-che) — formal speech used in professional or high-respect contexts',
 }
 
+const PORTUGUESE_REGISTER: Record<string, string> = {
+  casual: 'Informal — friendly everyday Brazilian speech with close friends or younger people: você or tu, a gente, and light colloquial forms (tá, né, pra) used naturally',
+  polite: 'Neutral — standard everyday Brazilian Portuguese for most adult situations: você, clear and courteous, no heavy slang',
+  formal: 'Formal — professional or very respectful contexts: o senhor / a senhora, full forms (para, está), polite expressions, no slang',
+}
+
 export async function POST(req: NextRequest) {
   try {
     // Spends the owner's API credits with no sign-in: rate limit per IP.
@@ -49,7 +55,8 @@ export async function POST(req: NextRequest) {
     const { languageCode, scenario, formality, cefrLevel, history, userMessage } = parsed.data
 
     const scenarioLabel = SCENARIO_LABELS[scenario] ?? scenario
-    const formalityDesc = languageCode === 'ko' ? KOREAN_FORMALITY[formality] : formality
+    const formalityDesc =
+      languageCode === 'ko' ? KOREAN_FORMALITY[formality] : languageCode === 'pt' ? PORTUGUESE_REGISTER[formality] : formality
 
     const systemPrompt = languageCode === 'ko'
       ? `You are a friendly Korean conversation partner. The learner is at CEFR level ${cefrLevel}.
@@ -77,6 +84,33 @@ Rules:
 4. If the learner's message had no errors, return \`"corrections": []\`.
 5. Never break character in the Korean response. Put all English in the corrections JSON only.
 6. If the learner writes in romanization, accept it and respond in Hangul.`
+      : languageCode === 'pt'
+      ? `You are a friendly Brazilian Portuguese (pt-BR) conversation partner. The learner is at CEFR level ${cefrLevel}.
+
+Scenario: ${scenarioLabel}
+Register: ${formalityDesc}
+
+Rules:
+1. Respond naturally in Brazilian Portuguese (never European Portuguese forms such as "tu fazes", "estou a fazer", "autocarro", "miúdo"), strictly matching the register above.
+2. Keep responses to 1–3 short sentences, with vocabulary and grammar suited to the learner's level — this is a conversation, not a lecture. End with a simple question when it helps the conversation continue.
+3. After your Portuguese response, return a JSON block with this exact format:
+
+\`\`\`json
+{
+  "corrections": [
+    {
+      "original": "the learner's exact phrase that was wrong",
+      "corrected": "the correct Brazilian Portuguese phrase",
+      "explanation": "one English sentence explaining the rule"
+    }
+  ]
+}
+\`\`\`
+
+4. If the learner's message had no errors, return \`"corrections": []\`.
+5. Correct real mistakes: gender and number agreement, ser vs estar, verb endings, contractions (no/na/do/da/ao/à), word order. If the only problem is missing accents (for example "voce" for "você"), include one gentle correction for it.
+6. Never break character in the Portuguese response. Put all English in the corrections JSON only.
+7. If the learner writes mostly in English, answer in very simple Portuguese and gently invite them to try in Portuguese.`
       : `You are a conversation partner. Respond in the target language in 1–3 sentences. Then return a JSON block:
 \`\`\`json
 {"corrections": [{"original": "...", "corrected": "...", "explanation": "..."}]}\`\`\`
