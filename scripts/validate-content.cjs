@@ -1,0 +1,137 @@
+#!/usr/bin/env node
+// Structural check of ALL course content (Korean and Portuguese). Run: npm run test:content
+// It loads the real TypeScript content files with the compiler API (no extra dependencies) and fails on:
+// duplicate ids, quizzes whose answer is not among the options, reorder answers that do not use exactly the
+// prompt's words, empty fields, and counts that disagree with the *_META objects.
+const fs = require('fs')
+const path = require('path')
+const ts = require('typescript')
+
+const root = path.join(__dirname, '..')
+const cache = new Map()
+
+function resolveFile(from, spec) {
+  const base = spec.startsWith('@/') ? path.join(root, spec.slice(2)) : path.resolve(path.dirname(from), spec)
+  for (const c of [base + '.ts', base + '.tsx', path.join(base, 'index.ts')]) if (fs.existsSync(c)) return c
+  throw new Error(`Cannot resolve ${spec} from ${from}`)
+}
+
+function load(file) {
+  if (cache.has(file)) return cache.get(file).exports
+  const src = fs.readFileSync(file, 'utf8')
+  const out = ts.transpileModule(src, { compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2020, esModuleInterop: true } }).outputText
+  const mod = { exports: {} }
+  cache.set(file, mod)
+  const req = spec => (spec.startsWith('.') || spec.startsWith('@/') ? load(resolveFile(file, spec)) : require(spec))
+  new Function('exports', 'require', 'module', '__filename', out)(mod.exports, req, mod, file)
+  return mod.exports
+}
+
+const errors = []
+const fail = (msg) => errors.push(msg)
+const norm = (s) => s.toLowerCase().replace(/[.,!?¿¡]/g, '').trim().split(/\s+/).filter(Boolean)
+
+const { COURSE_LIST } = load(path.join(root, 'content/courses.ts'))
+const { KOREAN_META } = load(path.join(root, 'content/korean/index.ts'))
+const { PORTUGUESE_META } = load(path.join(root, 'content/portuguese/index.ts'))
+const { LANGUAGES } = load(path.join(root, 'content/languages.ts'))
+
+const LEVELS = ['A1', 'A2', 'B1', 'B2']
+const seen = new Set()
+const unique = (id, where) => { if (!id) fail(`${where}: empty id`); else if (seen.has(id)) fail(`${where}: duplicate id "${id}"`); seen.add(id) }
+const text = (v, where) => { if (typeof v !== 'string' || !v.trim()) fail(`${where}: empty text`) }
+
+function checkQuestion(q, where, lang) {
+  unique(q.id, where)
+  text(q.prompt, `${where} prompt`)
+  text(q.correctAnswer, `${where} correctAnswer`)
+  text(q.grammarTopic, `${where} grammarTopic`)
+  if (!['multiple_choice', 'fill_blank', 'sentence_reorder', 'script_id'].includes(q.type)) fail(`${where}: bad type ${q.type}`)
+  if (q.type === 'multiple_choice' || q.type === 'script_id') {
+    if (!Array.isArray(q.options) || q.options.length < 2) return fail(`${where}: needs options`)
+    if (!q.options.includes(q.correctAnswer)) fail(`${where}: correctAnswer "${q.correctAnswer}" is not among the options`)
+    if (new Set(q.options).size !== q.options.length) fail(`${where}: duplicate options`)
+    if (q.options.some((o) => !o || !o.trim())) fail(`${where}: empty option`)
+  } else if (q.options) fail(`${where}: only multiple choice has options`)
+  if (q.type === 'fill_blank' && !q.prompt.includes('___')) fail(`${where}: fill_blank prompt has no ___`)
+  if (q.type === 'sentence_reorder') {
+    const i = q.prompt.lastIndexOf(':')
+    const given = i >= 0 ? q.prompt.slice(i + 1).split('/').map((w) => w.trim().toLowerCase()).filter(Boolean).sort() : []
+    const answer = norm(q.correctAnswer).sort()
+    if (JSON.stringify(given) !== JSON.stringify(answer)) fail(`${where}: reorder words ${JSON.stringify(given)} do not match the answer ${JSON.stringify(answer)}`)
+  }
+  if (lang === 'pt' && q.level !== 'A1' && q.level !== 'A2') fail(`${where}: unexpected level ${q.level}`)
+}
+
+for (const course of COURSE_LIST) {
+  const L = course.code
+  if (!LANGUAGES.find((l) => l.code === L)) fail(`${L}: missing from the language registry`)
+  if (!course.soundLessons.length || !course.grammarUnits.length || course.pronunciationQuests.length < 5) fail(`${L}: course is too thin`)
+
+  for (const s of course.soundLessons) {
+    const w = `${L} sound ${s.id}`
+    unique(s.id, w); text(s.title, `${w} title`); text(s.description, `${w} description`)
+    if (!s.quiz.length) fail(`${w}: no quiz`)
+    if (!(s.characters && s.characters.length) && !s.syllableExamples && !(s.entries && s.entries.length)) fail(`${w}: nothing to learn (no characters, syllables or entries)`)
+    for (const e of s.entries || []) for (const k of ['spelling', 'respelling', 'example', 'exampleEnglish']) text(e[k], `${w} entry ${e.spelling} ${k}`)
+    s.quiz.forEach((q, i) => checkQuestion(q, `${w} q${i + 1}`, L))
+  }
+
+  course.grammarUnits.forEach((u, ui) => {
+    const w = `${L} unit ${u.id}`
+    unique(u.id, w)
+    if (u.language !== L) fail(`${w}: language is ${u.language}`)
+    if (u.order !== ui + 1) fail(`${w}: order ${u.order} should be ${ui + 1}`)
+    for (const k of ['title', 'subtitle', 'explanation']) text(u[k], `${w} ${k}`)
+    if (u.examples.length < 3) fail(`${w}: needs 3+ examples`)
+    u.examples.forEach((e, i) => { text(e.target, `${w} example ${i + 1} target`); text(e.english, `${w} example ${i + 1} english`) })
+    if (!u.lessons.length) fail(`${w}: no lessons`)
+    let n = 0
+    for (const l of u.lessons) {
+      unique(l.id, `${w} lesson`)
+      if (l.unitId !== u.id) fail(`${w}: lesson ${l.id} has unitId ${l.unitId}`)
+      text(l.title, `${w} lesson title`); text(l.content, `${w} lesson content`)
+      l.quiz.forEach((q, i) => { n++; checkQuestion(q, `${w} ${l.id} q${i + 1}`, L) })
+    }
+    if (n < 2) fail(`${w}: needs 2+ quiz questions`)
+    const types = new Set(u.lessons.flatMap((l) => l.quiz.map((q) => q.type)))
+    if (types.size < 2) fail(`${w}: quizzes should mix at least two question types`)
+    // levels must never get easier as the units go on (an honest A1 -> A2 progression)
+    const prev = course.grammarUnits[ui - 1]
+    if (prev && LEVELS.indexOf(u.level) < LEVELS.indexOf(prev.level)) fail(`${w}: level ${u.level} comes after ${prev.level}`)
+  })
+
+  course.pronunciationQuests.forEach((q) => {
+    const w = `${L} quest ${q.id}`
+    unique(`${L}:${q.id}`, w)
+    for (const k of ['title', 'emoji', 'description']) text(q[k], `${w} ${k}`)
+    if (!(q.xp > 0)) fail(`${w}: xp`)
+    if (q.words.length < 5) fail(`${w}: needs 5+ words`)
+    q.words.forEach((x, i) => { for (const k of ['target', 'respelling', 'english']) text(x[k], `${w} word ${i + 1} ${k}`) })
+  })
+}
+
+// counts in the META objects must match what exists
+const ko = COURSE_LIST.find((c) => c.code === 'ko')
+const pt = COURSE_LIST.find((c) => c.code === 'pt')
+if (KOREAN_META.hangulModuleCount !== ko.soundLessons.length) fail(`KOREAN_META.hangulModuleCount mismatch`)
+if (KOREAN_META.pronunciationQuestCount !== ko.pronunciationQuests.length) fail(`KOREAN_META.pronunciationQuestCount mismatch`)
+// the CEFR range the registry advertises must not be wider than what the units actually cover
+for (const [code, course] of [['ko', ko], ['pt', pt]]) {
+  const lang = LANGUAGES.find((l) => l.code === code)
+  const top = Math.max(...course.grammarUnits.map((u) => LEVELS.indexOf(u.level)))
+  const claimed = Math.max(...lang.cefr.map((l) => LEVELS.indexOf(l)))
+  if (claimed > top) fail(`${code}: the registry claims up to ${LEVELS[claimed]} but the units only reach ${LEVELS[top]}`)
+}
+if (KOREAN_META.grammarUnitCount !== ko.grammarUnits.length) fail(`KOREAN_META.grammarUnitCount ${KOREAN_META.grammarUnitCount} != ${ko.grammarUnits.length}`)
+if (PORTUGUESE_META.grammarUnitCount !== pt.grammarUnits.length) fail(`PORTUGUESE_META.grammarUnitCount mismatch`)
+if (PORTUGUESE_META.soundModuleCount !== pt.soundLessons.length) fail(`PORTUGUESE_META.soundModuleCount mismatch`)
+if (PORTUGUESE_META.pronunciationQuestCount !== pt.pronunciationQuests.length) fail(`PORTUGUESE_META.pronunciationQuestCount mismatch`)
+
+const questions = COURSE_LIST.reduce((n, c) => n + c.soundLessons.reduce((a, s) => a + s.quiz.length, 0) + c.grammarUnits.reduce((a, u) => a + u.lessons.reduce((b, l) => b + l.quiz.length, 0), 0), 0)
+if (errors.length) {
+  console.error(`Content validation FAILED (${errors.length}):`)
+  for (const e of errors) console.error(' -', e)
+  process.exit(1)
+}
+console.log(`Content OK: ${COURSE_LIST.map((c) => `${c.code}: ${c.soundLessons.length} sound modules, ${c.grammarUnits.length} units, ${c.pronunciationQuests.length} quests`).join(' | ')} | ${questions} quiz questions, ${seen.size} unique ids`)

@@ -24,6 +24,49 @@ export interface HangulCharacter {
   audioUrl?: string
 }
 
+/** One spelling-to-sound entry in a 'Sounds & spelling' module (the Portuguese counterpart of a Hangul character). */
+export interface SoundEntry {
+  /** How it is written, e.g. 'lh', 'ão', 'é'. */
+  spelling: string
+  /** English-friendly respelling of the example word: syllables joined by hyphens, STRESS in capitals, ~ = nasal. */
+  respelling: string
+  example: string
+  exampleEnglish: string
+  note?: string
+}
+
+/** A learn-the-sounds module: Hangul for Korean, 'Sounds & spelling' for Portuguese. */
+export interface SoundLesson {
+  id: string
+  title: string
+  description: string
+  emoji?: string
+  characters?: HangulCharacter[]
+  syllableExamples?: { components: string[]; result: string; romanization: string; meaning: string }[]
+  entries?: SoundEntry[]
+  /** Short explanation shown above the entries. */
+  intro?: string
+  quiz: QuizQuestion[]
+}
+
+/** A word to say aloud in a pronunciation quest, normalised across languages. */
+export interface PronunciationWordN {
+  target: string
+  /** Romanization (Korean) or respelling (Portuguese). */
+  respelling: string
+  english: string
+  tip?: string
+}
+
+export interface PronunciationQuestN {
+  id: string
+  title: string
+  emoji: string
+  description: string
+  xp: number
+  words: PronunciationWordN[]
+}
+
 export interface GrammarUnit {
   id: string
   language: LanguageCode
@@ -52,6 +95,8 @@ export interface QuizQuestion {
   promptTranslation?: string
   options?: string[]
   correctAnswer: string
+  /** What the speaker button reads aloud. Defaults to the prompt; '' hides the button (e.g. fill-in-the-blank). */
+  audio?: string
   grammarTopic: string
   level: CEFRLevel
 }

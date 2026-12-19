@@ -15,12 +15,17 @@ export interface ProgressStore {
   attempts: QuizAttemptRecord[]
 }
 
-const KEY = 'hyeotalk_progress'
+const KEY = 'talklengua_progress'
+const LEGACY_KEY = 'hyeotalk_progress' // the app's earlier name: migrate saved progress once
 
 function load(): ProgressStore {
   if (typeof window === 'undefined') return { xp: 0, completedLessons: [], attempts: [] }
   try {
-    const raw = localStorage.getItem(KEY)
+    let raw = localStorage.getItem(KEY)
+    if (!raw) {
+      raw = localStorage.getItem(LEGACY_KEY)
+      if (raw) localStorage.setItem(KEY, raw)
+    }
     return raw ? JSON.parse(raw) : { xp: 0, completedLessons: [], attempts: [] }
   } catch {
     return { xp: 0, completedLessons: [], attempts: [] }
@@ -52,10 +57,13 @@ export function getProgress(): ProgressStore {
   return load()
 }
 
-export function getWeakTopics(): { topic: string; wrongCount: number }[] {
+const forLanguage = (attempts: QuizAttemptRecord[], languageCode?: string) =>
+  languageCode ? attempts.filter(a => (a.languageCode ?? 'ko') === languageCode) : attempts
+
+export function getWeakTopics(languageCode?: string): { topic: string; wrongCount: number }[] {
   const store = load()
   const counts: Record<string, { wrong: number; total: number }> = {}
-  for (const a of store.attempts) {
+  for (const a of forLanguage(store.attempts, languageCode)) {
     if (!counts[a.grammarTopic]) counts[a.grammarTopic] = { wrong: 0, total: 0 }
     counts[a.grammarTopic].total++
     if (!a.isCorrect) counts[a.grammarTopic].wrong++
@@ -66,25 +74,25 @@ export function getWeakTopics(): { topic: string; wrongCount: number }[] {
     .sort((a, b) => b.wrongCount - a.wrongCount)
 }
 
-export function getReviewQuestions(): { questionId: string; lessonId: string; grammarTopic: string }[] {
+export function getReviewQuestions(): { questionId: string; lessonId: string; grammarTopic: string; languageCode: string }[] {
   const store = load()
-  const wrongCounts: Record<string, { lessonId: string; grammarTopic: string; count: number }> = {}
+  const wrongCounts: Record<string, { lessonId: string; grammarTopic: string; languageCode: string; count: number }> = {}
   for (const a of store.attempts) {
     if (!a.isCorrect) {
       if (!wrongCounts[a.questionId]) {
-        wrongCounts[a.questionId] = { lessonId: a.lessonId, grammarTopic: a.grammarTopic, count: 0 }
+        wrongCounts[a.questionId] = { lessonId: a.lessonId, grammarTopic: a.grammarTopic, languageCode: a.languageCode ?? 'ko', count: 0 }
       }
       wrongCounts[a.questionId].count++
     }
   }
   return Object.entries(wrongCounts)
     .filter(([, v]) => v.count >= 2)
-    .map(([questionId, v]) => ({ questionId, lessonId: v.lessonId, grammarTopic: v.grammarTopic }))
+    .map(([questionId, v]) => ({ questionId, lessonId: v.lessonId, grammarTopic: v.grammarTopic, languageCode: v.languageCode }))
 }
 
-export function getAccuracy(): number {
-  const store = load()
-  if (store.attempts.length === 0) return 0
-  const correct = store.attempts.filter(a => a.isCorrect).length
-  return Math.round((correct / store.attempts.length) * 100)
+export function getAccuracy(languageCode?: string): number {
+  const attempts = forLanguage(load().attempts, languageCode)
+  if (attempts.length === 0) return 0
+  const correct = attempts.filter(a => a.isCorrect).length
+  return Math.round((correct / attempts.length) * 100)
 }

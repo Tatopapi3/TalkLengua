@@ -1,36 +1,195 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# TalkLengua
 
-## Getting Started
+**An AI language tutor you can actually talk to. Korean and Brazilian Portuguese first, more languages after that.**
 
-First, run the development server:
+[![Live](https://img.shields.io/badge/live-talklengua.vercel.app-7c3aed)](https://talklengua.vercel.app)
+![Next.js](https://img.shields.io/badge/Next.js-16-black)
+![TypeScript](https://img.shields.io/badge/TypeScript-5-3178c6)
+![Claude](https://img.shields.io/badge/AI-Claude-d97706)
 
-```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+Live app: **<https://talklengua.vercel.app>** (the earlier hyeotalk.vercel.app address still works for existing links).
+
+![TalkLengua home page](docs/screenshots/home.png)
+
+## Why it exists
+
+Most language apps teach you to tap the right word. Real fluency is speaking, getting corrected, and trying again. TalkLengua pairs a structured course (sounds or alphabet, grammar, quizzes) with the three things a tutor gives you: someone to talk to, someone who listens to how you say it, and someone who explains why you were wrong.
+
+## Primary focus: Korean and Portuguese
+
+Both courses have the same shape: learn the sounds, work through grammar units with quizzes, practise out loud with Pronunciation Quests, then chat with the AI partner in everyday scenarios.
+
+| | 🇰🇷 Korean | 🇧🇷 Portuguese (Brazil) |
+| --- | --- | --- |
+| Sounds | 3 Hangul modules | 4 modules: vowels & accents, nasal vowels, tricky consonants, stress & spelling marks |
+| Grammar units | 13 (9 A1 + 4 A2) | 10 (A1) |
+| Quiz questions | 68 | 55 |
+| Pronunciation Quests | 8 quests, 46 words, each with romanization, meaning and a tip | 7 quests, 37 words, each with an English-friendly respelling and a tip |
+| AI conversation | 6 scenarios, 3 speech levels (반말, 요체, 합쇼체) | 6 scenarios, 3 registers (Informal, Neutral, Formal: você / tu / o senhor) |
+| Speech recognition | `ko-KR` | `pt-BR` |
+
+### 🇰🇷 Korean
+
+- **Learn Hangul from scratch**: basic vowels, basic consonants and syllable blocks, with character tables, romanization and audio.
+- **13 grammar units** in order, each with an explanation, examples and quizzes that mix multiple choice, fill-in-the-blank and sentence reordering. A1: SOV word order, topic 은/는, subject 이/가, object 을/를, speech levels (존댓말 vs 반말), to be (이에요/예요, 아니에요), present tense (아요/어요), places and existence (있어요/없어요, 에, 에서) and negation (안, 못, -지 않아요). A2: numbers and counters (native vs Sino-Korean), past tense (았/었어요), plans and wishes (-(으)ㄹ 거예요, -고 싶어요) and polite requests (-(으)세요, 주세요).
+- **Pronunciation Quests**: vowel sounds, greetings, numbers 1-5, food, daily phrases, the plain / aspirated / tense consonant contrast (달 · 딸 · 탈), final consonants (받침) and numbers 6-10 with money.
+- **Conversation** with Claude at three formality levels; replies come back in Korean with structured corrections.
+
+### 🇧🇷 Portuguese (pt-BR)
+
+- **Sounds & spelling** (34 sound cards): open vs closed é/ó and ê/ô, the nasal vowels (ã, ão, ãe, õe, -m/-n), lh, nh, the Brazilian r/rr, ç, ch, x, s between vowels, "d/t before i", and where the stress falls. Every card has the word, an English-friendly respelling (CAPITALS = stressed syllable, ~ = nasal vowel), a note and audio.
+- **Ten grammar units**: gender and articles, plurals and adjective agreement, pronouns (você, tu, a gente, o senhor/a senhora), ser vs estar, regular present tense (-ar/-er/-ir), ter/ir/fazer/querer plus the near future, contractions (no, na, do, da, ao, pelo), greetings, politeness and question words, possessives, and numbers, days and telling time. Quiz types: multiple choice, fill in the blank, sentence reorder.
+- **Pronunciation Quests**: vowels, nasal sounds, tricky consonants, greetings, numbers 1-5, food and daily phrases.
+- **Conversation** in Brazilian Portuguese: the prompt forbids European forms, matches the chosen register, and gives one gentle correction when you only forget an accent.
+- **Scope today**: A1. Next up are the past tense (pretérito perfeito), more verbs and A2 units. The content was written and checked by the developer with AI assistance and has not yet been reviewed by a native speaker; corrections are welcome.
+
+## Also supports (second focus)
+
+Russian, Spanish, English, French and German are registered in `content/languages.ts` (speech language codes, explainer names) and shown as "coming later". They have no lessons yet.
+
+| Language | Status |
+| --- | --- |
+| Korean | Course live: 3 Hangul modules, 13 grammar units (A1–A2), 8 quests, AI conversation |
+| Portuguese (pt-BR) | Course live: 4 sound modules, 10 grammar units (A1), 7 quests, AI conversation |
+| Russian, Spanish, English, French, German | Registered placeholders, "Coming later" |
+
+## Screenshots
+
+| Portuguese course | Sounds & spelling | Quiz |
+| --- | --- | --- |
+| ![Learn Portuguese](docs/screenshots/learn-portuguese.png) | ![Portuguese sounds](docs/screenshots/portuguese-sounds.png) | ![Portuguese quiz](docs/screenshots/portuguese-quiz.png) |
+
+| Korean course | Pronunciation (Portuguese) | Pronunciation (Korean) |
+| --- | --- | --- |
+| ![Learn Korean](docs/screenshots/learn-korean.png) | ![Pronunciation quest in Portuguese](docs/screenshots/pronunciation.png) | ![Pronunciation quest in Korean](docs/screenshots/pronunciation-korean.png) |
+
+| AI conversation | Mobile |
+| --- | --- |
+| ![Conversation setup](docs/screenshots/conversation.png) | ![Mobile course page](docs/screenshots/mobile-learn.png) |
+
+## Features
+
+| | |
+| --- | --- |
+| **Conversation partner** | Claude (Sonnet) plays a native speaker in a chosen scenario and formality/register; every reply carries structured corrections (`original`, `corrected`, `explanation`). |
+| **Quizzes** | Multiple choice, fill-in-the-blank and sentence reorder; XP for every answer; questions you miss twice come back in **Review** (both languages). |
+| **AI explanations** | A wrong answer opens a short explanation written for the learner's CEFR level, stored in Supabase so repeats are free. |
+| **Pronunciation Quests** | Browser speech recognition (Chrome) turns your voice into text; Claude (Haiku) grades it generously for beginners and returns a score and one sentence of feedback (Portuguese feedback targets nasal vowels, lh/nh, open vs closed vowels and stress). |
+| **Text to speech** | A neural voice (OpenAI `tts-1-hd`, voice `nova`) reads prompts and words aloud; it detects the language from the text. |
+| **Progress** | XP, completed lessons and answer history, saved in the browser, with a Korean / Portuguese switch. |
+| **Dark/light theme** | System-aware, with a toggle. |
+
+## How pronunciation grading works
+
+1. The learner presses the mic. The browser's `SpeechRecognition` (set to the course language, `ko-KR` or `pt-BR`) streams a live transcript, and **Stop & Grade** ends it.
+2. The transcript, the target word, its romanization/respelling and its meaning go to `POST /api/grade`.
+3. Claude Haiku replies with JSON: `{ "correct", "score", "feedback" }`. The prompt tells it to be generous with beginners, so a phonetically close attempt counts. For Portuguese it knows the recognizer returns written words, so the right spelling (accents ignored) counts as correct.
+4. If grading fails or the transcript is empty, the page falls back to a simple comparison instead of breaking (accent-insensitive for Portuguese).
+
+Earlier versions used OpenAI Whisper for transcription; it was removed. The app uses the browser recognizer because feedback is instant and it costs nothing.
+
+## Tech stack
+
+- **Framework**: Next.js 16 (App Router), React 19, TypeScript, Tailwind CSS 4
+- **AI**: Anthropic Claude (`claude-sonnet-4-6` for conversation and explanations, `claude-haiku-4-5` for pronunciation grading), OpenAI for text to speech
+- **Data**: Supabase (Postgres) for the explanation cache; the schema also defines profiles, progress, quiz history and conversation tables for the accounts feature
+- **Validation**: Zod on every AI route
+- **Hosting**: Vercel
+
+## Architecture
+
+```
+Browser
+ ├─ content/korean/*.ts     Korean course (Hangul, grammar units + quizzes, pronunciation quests)
+ ├─ content/portuguese/*.ts Portuguese course (sounds, grammar units + quizzes, pronunciation quests)
+ ├─ content/courses.ts      registry: pages ask for a course by language code
+ ├─ components/learn, components/conversation   shared lesson and chat views
+ ├─ lib/progress/store.ts   XP, completed lessons, attempts (localStorage)
+ ├─ lib/speech/*            SpeechRecognition + audio playback hooks
+ └─ app/                    pages: learn, unit, sounds/hangul, pronunciation, conversation, review, progress
+        │ fetch
+        ▼
+Next.js route handlers (app/api/*)       every route: rate limit per IP + bounded input (lib/apiGuard.ts)
+ ├─ /converse   Claude Sonnet → reply in Korean or pt-BR + corrections JSON
+ ├─ /grade      Claude Haiku  → pronunciation score (Korean or Portuguese prompt)
+ ├─ /explain    Claude + Supabase explainer_cache
+ └─ /tts        OpenAI speech
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+The AI routes spend the owner's API credits and need no sign-in, so each one validates input size and is rate limited per IP. The limiter is in-memory (a speed bump per serverless instance, not a global quota); a shared store is the upgrade path.
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+## Getting started
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+Requires Node 20+.
 
-## Learn More
+```bash
+git clone https://github.com/Tatopapi3/TalkLengua.git
+cd TalkLengua
+npm install
+cp .env.example .env.local   # then fill in the variables below
+npm run dev                  # http://localhost:3000
+```
 
-To learn more about Next.js, take a look at the following resources:
+The app builds and starts without any keys (clients are created on first use); real keys are only needed to use the AI features. Without them the AI routes answer with a clean error and the lessons, quizzes and progress still work.
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+For the explanation cache, run `supabase/schema.sql` in your Supabase project's SQL editor. Without it, quizzes and conversation still work and only the "why was I wrong?" explanations fail.
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+Use **Chrome** for the microphone features.
 
-## Deploy on Vercel
+### Check the course content
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+```bash
+npm run test:content
+```
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+Validates every lesson in both courses: unique ids, each multiple-choice answer is among its options, sentence-reorder answers use exactly the words given, fill-in-the-blank prompts have a blank, and the course counts match their `*_META` objects.
+
+### Environment variables
+
+| Variable | Used by | Purpose |
+| --- | --- | --- |
+| `ANTHROPIC_API_KEY` | `/api/converse`, `/api/grade`, `/api/explain` | Claude |
+| `OPENAI_API_KEY` | `/api/tts` | Text to speech |
+| `NEXT_PUBLIC_SUPABASE_URL` | Supabase clients | Project URL |
+| `NEXT_PUBLIC_SUPABASE_ANON_KEY` | browser/server clients | Public anon key |
+| `SUPABASE_SERVICE_ROLE_KEY` | `/api/explain` | Server-side cache writes. Never expose it to the browser. |
+
+## Project structure
+
+```
+app/
+  page.tsx                          landing page
+  learn/[lang]/                     course home (sounds, grammar, quests)
+  learn/ko/hangul/[lessonId]/       Hangul modules
+  learn/pt/sounds/[lessonId]/       Portuguese sound modules
+  learn/[lang]/unit/[unitId]/       grammar lessons + quizzes
+  learn/[lang]/pronunciation/       Pronunciation Quests
+  conversation/  review/  progress/
+  api/{converse,grade,explain,tts}/
+components/  learn/ (SoundLessonView)  conversation/  ui/
+content/
+  languages.ts                      language registry (ko, pt, ru, es, en, fr, de)
+  courses.ts                        which languages have a playable course
+  korean/                           hangul.ts, grammar.ts, pronunciation.ts
+  portuguese/                       sounds.ts, grammar.ts, pronunciation.ts
+lib/  quiz/ progress/ speech/ supabase/ apiGuard.ts
+scripts/validate-content.cjs        content checks (npm run test:content)
+supabase/schema.sql
+```
+
+## Roadmap
+
+- [x] **Portuguese course (pt-BR)**: sounds, 10 A1 grammar units, quizzes, pronunciation quests, and a conversation prompt with registers (você / tu / o senhor)
+- [ ] Native-speaker review of the Portuguese content (and the respelling approximations)
+- [ ] Portuguese: past tense (pretérito perfeito), more verbs, A2 units, listening exercises
+- [x] **Korean A1–A2**: Hangul, 13 grammar units, 8 pronunciation quests
+- [ ] Native-speaker review of the Korean grammar notes and quiz wording
+- [ ] Korean: connecting sentences and giving reasons (그리고, 그래서, -아서/어서), comparisons, then B1 grammar; vocabulary quests and listening exercises
+- [ ] Accounts and cloud progress (the Supabase tables exist; the app still saves progress in the browser)
+- [ ] Spaced repetition for the review queue
+- [ ] Second-focus languages: Spanish, French, German, Russian, English
+- [ ] Shared rate-limit store for the AI routes
+
+## Author
+
+Built by **Juan Fernandez**, AI Product Engineer. Live at [talklengua.vercel.app](https://talklengua.vercel.app) · Source at [github.com/Tatopapi3/TalkLengua](https://github.com/Tatopapi3/TalkLengua).

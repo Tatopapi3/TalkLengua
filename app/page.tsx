@@ -1,21 +1,49 @@
 import Link from 'next/link'
+import { COURSES } from '@/content/courses'
+import { LATER_LANGUAGES } from '@/content/languages'
+
+const ko = COURSES.ko!
+const pt = COURSES.pt!
+
+const LANGUAGE_CARDS = [
+  {
+    flag: '🇰🇷',
+    name: 'Korean',
+    native: '한국어',
+    pitch: 'From Hangul to your first conversations: the alphabet, particles, speech levels and pronunciation quests.',
+    stats: `${ko.soundLessons.length} Hangul modules · ${ko.grammarUnits.length} grammar units · ${ko.pronunciationQuests.length} pronunciation quests`,
+    learn: '/learn/ko',
+    talk: '/conversation',
+    color: 'from-violet-500/10 to-blue-500/5 border-violet-500/20',
+  },
+  {
+    flag: '🇧🇷',
+    name: 'Portuguese',
+    native: 'Português do Brasil',
+    pitch: 'Brazilian Portuguese from the nasal vowels up: sounds, gender, ser vs estar, verbs and everyday politeness.',
+    stats: `${pt.soundLessons.length} sound modules · ${pt.grammarUnits.length} grammar units · ${pt.pronunciationQuests.length} pronunciation quests`,
+    learn: '/learn/pt',
+    talk: '/conversation?lang=pt',
+    color: 'from-emerald-500/10 to-teal-500/5 border-emerald-500/20',
+  },
+]
 
 const FEATURES = [
   {
     emoji: '🎙️',
     title: 'AI Conversation Practice',
-    desc: 'Talk with an AI tutor in real scenarios — ordering food, making friends, workplace Korean. Get instant grammar corrections.',
+    desc: 'Talk with an AI tutor in real scenarios — ordering food, making friends, work. Choose Korean or Portuguese, pick how formal to be, and get instant grammar corrections.',
     href: '/conversation',
     cta: 'Start Talking',
     color: 'from-violet-500/10 to-purple-500/5 border-violet-500/20',
     accent: '#a78bfa',
   },
   {
-    emoji: '한',
-    title: 'Learn Hangul & Grammar',
-    desc: 'Master the Korean alphabet with interactive exercises, then build grammar skills unit by unit at your own pace.',
-    href: '/learn/ko',
-    cta: 'Start Learning',
+    emoji: '🎤',
+    title: 'Pronunciation Quests',
+    desc: 'Say words out loud and get scored with a short tip. Hangul words in Korean; nasal vowels, lh/nh and the Brazilian r in Portuguese.',
+    href: '/learn/pt/pronunciation',
+    cta: 'Try a Quest',
     color: 'from-blue-500/10 to-cyan-500/5 border-blue-500/20',
     accent: '#60a5fa',
   },
@@ -31,12 +59,12 @@ const FEATURES = [
 ]
 
 const SCENARIOS = [
-  { emoji: '👋', label: '자기소개', sub: 'Introduce Yourself' },
-  { emoji: '🍜', label: '음식 주문', sub: 'Order Food' },
-  { emoji: '🗺️', label: '길 묻기', sub: 'Ask Directions' },
-  { emoji: '🤝', label: '친구 사귀기', sub: 'Make a Friend' },
-  { emoji: '💼', label: '직장에서', sub: 'At Work' },
-  { emoji: '💬', label: '자유 대화', sub: 'Free Chat' },
+  { emoji: '👋', label: '자기소개 · Apresentar-se', sub: 'Introduce Yourself' },
+  { emoji: '🍜', label: '음식 주문 · Pedir comida', sub: 'Order Food' },
+  { emoji: '🗺️', label: '길 묻기 · Pedir direções', sub: 'Ask Directions' },
+  { emoji: '🤝', label: '친구 사귀기 · Fazer um amigo', sub: 'Make a Friend' },
+  { emoji: '💼', label: '직장에서 · No trabalho', sub: 'At Work' },
+  { emoji: '💬', label: '자유 대화 · Conversa livre', sub: 'Free Chat' },
 ]
 
 export default function HomePage() {
@@ -46,10 +74,11 @@ export default function HomePage() {
       <nav className="flex items-center justify-between px-6 py-4 border-b border-white/10 sticky top-0 bg-gray-950/80 backdrop-blur-sm z-10">
         <div className="flex items-center gap-2">
           <span className="text-2xl">💬</span>
-          <span className="text-xl font-bold tracking-tight">HyeoTalk</span>
+          <span className="text-xl font-bold tracking-tight">TalkLengua</span>
         </div>
         <div className="flex items-center gap-3">
-          <Link href="/learn/ko" className="text-sm text-gray-400 hover:text-white transition-colors">Learn</Link>
+          <Link href="/learn/ko" className="text-sm text-gray-400 hover:text-white transition-colors">Korean</Link>
+          <Link href="/learn/pt" className="text-sm text-gray-400 hover:text-white transition-colors">Portuguese</Link>
           <Link href="/conversation" className="text-sm text-gray-400 hover:text-white transition-colors">Practice</Link>
           <Link href="/progress" className="text-sm text-gray-400 hover:text-white transition-colors">Progress</Link>
         </div>
@@ -65,10 +94,10 @@ export default function HomePage() {
           </div>
           <h1 className="text-5xl md:text-6xl font-bold tracking-tight mb-4 leading-tight">
             Speak Korean.<br />
-            <span className="bg-gradient-to-r from-violet-400 to-blue-400 bg-clip-text text-transparent">Fluently.</span>
+            <span className="bg-gradient-to-r from-violet-400 to-emerald-400 bg-clip-text text-transparent">Speak Portuguese.</span>
           </h1>
           <p className="text-lg text-gray-400 max-w-xl mx-auto mb-8 leading-relaxed">
-            Practice real conversations with an AI tutor, learn Hangul from scratch, and get instant grammar corrections — all in one place.
+            Practice real conversations with an AI tutor, train your pronunciation with instant feedback, and learn the sounds and grammar from scratch — all in one place.
           </p>
           <div className="flex flex-wrap gap-3 justify-center">
             <Link href="/conversation"
@@ -77,10 +106,40 @@ export default function HomePage() {
             </Link>
             <Link href="/learn/ko"
               className="px-6 py-3 bg-white/5 hover:bg-white/10 border border-white/10 text-white font-semibold rounded-xl transition-colors">
-              Learn Korean
+              🇰🇷 Learn Korean
+            </Link>
+            <Link href="/learn/pt"
+              className="px-6 py-3 bg-white/5 hover:bg-white/10 border border-white/10 text-white font-semibold rounded-xl transition-colors">
+              🇧🇷 Learn Portuguese
             </Link>
           </div>
         </div>
+      </section>
+
+      {/* The two courses */}
+      <section className="px-6 pb-12">
+        <div className="max-w-4xl mx-auto grid md:grid-cols-2 gap-5">
+          {LANGUAGE_CARDS.map(c => (
+            <div key={c.name} className={`rounded-2xl border p-6 bg-gradient-to-br ${c.color} flex flex-col`}>
+              <div className="flex items-center gap-3 mb-3">
+                <span className="text-4xl">{c.flag}</span>
+                <div>
+                  <h2 className="text-xl font-bold leading-tight">{c.name}</h2>
+                  <p className="text-xs text-gray-400">{c.native}</p>
+                </div>
+              </div>
+              <p className="text-sm text-gray-300 leading-relaxed mb-3">{c.pitch}</p>
+              <p className="text-xs text-gray-500 mb-5 flex-1">{c.stats}</p>
+              <div className="flex flex-wrap gap-4 text-sm font-semibold">
+                <Link href={c.learn} className="text-violet-300 hover:text-violet-200 transition-colors">Start learning →</Link>
+                <Link href={c.talk} className="text-emerald-300 hover:text-emerald-200 transition-colors">Talk to the AI →</Link>
+              </div>
+            </div>
+          ))}
+        </div>
+        <p className="max-w-4xl mx-auto mt-6 text-center text-xs text-gray-500">
+          Coming later: {LATER_LANGUAGES.map(l => `${l.flag} ${l.name}`).join(' · ')}
+        </p>
       </section>
 
       {/* Scenarios row */}
@@ -126,7 +185,7 @@ export default function HomePage() {
       <section className="px-6 py-8 border-t border-white/5">
         <div className="max-w-4xl mx-auto flex flex-wrap items-center justify-between gap-4">
           <p className="text-xs text-gray-500">Built with Claude Sonnet · OpenAI TTS · Supabase · Next.js</p>
-          <p className="text-xs text-gray-600">© 2026 HyeoTalk · Juan Fernandez</p>
+          <p className="text-xs text-gray-600">© 2026 TalkLengua · Juan Fernandez</p>
         </div>
       </section>
     </main>

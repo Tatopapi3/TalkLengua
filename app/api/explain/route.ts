@@ -62,6 +62,13 @@ Explain in 2–4 plain English sentences exactly why their answer was wrong and 
 Be specific to the grammar topic: ${grammarTopic}.
 For Korean, address particles, speech levels, verb conjugation, and Hangul as relevant.
 Do not be generic. Reference the exact words in the question.`
+      : languageCode === 'pt'
+      ? `You are an expert Brazilian Portuguese (pt-BR) tutor. The learner is at CEFR level ${cefrLevel}.
+Explain in 2–4 plain English sentences exactly why their answer was wrong and what the correct rule is.
+Be specific to the grammar topic: ${grammarTopic}.
+For Portuguese, address noun gender and article agreement, plural and adjective agreement, ser vs estar, verb endings, contractions (em/de/a/por + article), nasal vowels, open vs closed vowels, and consonant sounds as relevant.
+Use Brazilian forms (você, a gente, "vou + infinitive") and do not mention European Portuguese unless the learner asks.
+Do not be generic. Reference the exact words in the question.`
       : `You are an expert ${languageName} language tutor. The learner is at CEFR level ${cefrLevel}.
 Explain in 2–4 plain English sentences exactly why their answer was wrong and what the correct rule is.
 Be specific to the grammar topic: ${grammarTopic}.

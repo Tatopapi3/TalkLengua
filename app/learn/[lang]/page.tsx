@@ -2,15 +2,14 @@ import { notFound } from 'next/navigation'
 import Link from 'next/link'
 import { LANGUAGES } from '@/content/languages'
 import { ThemeToggle } from '@/components/ui/ThemeToggle'
-import { hangulLessons } from '@/content/korean/hangul'
-import { koreanGrammarUnits } from '@/content/korean/grammar'
+import { getCourse } from '@/content/courses'
 
 export default async function LearnPage({ params }: { params: Promise<{ lang: string }> }) {
   const { lang } = await params
   const language = LANGUAGES.find(l => l.code === lang)
   if (!language) notFound()
 
-  const isKorean = lang === 'ko'
+  const course = getCourse(lang)
 
   return (
     <main className="min-h-screen bg-gray-950 text-white">
@@ -18,7 +17,7 @@ export default async function LearnPage({ params }: { params: Promise<{ lang: st
       <nav className="flex items-center justify-between px-6 py-4 border-b border-white/10">
         <Link href="/" className="flex items-center gap-2">
           <span className="text-2xl">💬</span>
-          <span className="text-xl font-bold tracking-tight">HyeoTalk</span>
+          <span className="text-xl font-bold tracking-tight">TalkLengua</span>
         </Link>
         <div className="flex items-center gap-3 text-sm text-gray-400">
           <span>{language.flag} {language.name}</span>
@@ -36,51 +35,61 @@ export default async function LearnPage({ params }: { params: Promise<{ lang: st
               <p className="text-gray-400">{language.nativeName} · {language.cefr.join('–')}</p>
             </div>
           </div>
-          {isKorean && (
-            <p className="text-gray-400 mt-4 max-w-xl">
-              Start with Hangul — you must complete the alphabet before grammar lessons unlock.
-              Then work through grammar units in order, or jump to any completed lesson to review.
-            </p>
-          )}
+          {course && <p className="text-gray-400 mt-4 max-w-xl">{course.ui.intro}</p>}
         </div>
 
-        {isKorean && (
+        {course && (
           <>
             {/* Pronunciation Quests banner */}
             <Link
-              href="/learn/ko/pronunciation"
+              href={`/learn/${lang}/pronunciation`}
               className="flex items-center justify-between bg-gradient-to-r from-violet-600/20 to-blue-600/10 border border-violet-500/30 hover:border-violet-500/60 rounded-2xl p-5 mb-10 group transition-all"
             >
               <div className="flex items-center gap-4">
                 <span className="text-3xl">🎤</span>
                 <div>
                   <p className="font-bold group-hover:text-violet-300 transition-colors">Pronunciation Quests</p>
-                  <p className="text-sm text-gray-400">Speak Korean words out loud — the app listens and scores you</p>
+                  <p className="text-sm text-gray-400">{course.ui.pronunciationBlurb}</p>
                 </div>
               </div>
               <span className="text-violet-400 text-sm font-semibold flex-shrink-0">Start →</span>
             </Link>
 
-            {/* Hangul Module */}
+            {/* AI conversation banner */}
+            <Link
+              href={course.conversationHref}
+              className="flex items-center justify-between bg-gradient-to-r from-emerald-600/15 to-teal-600/10 border border-emerald-500/30 hover:border-emerald-500/60 rounded-2xl p-5 mb-10 group transition-all -mt-4"
+            >
+              <div className="flex items-center gap-4">
+                <span className="text-3xl">🎙️</span>
+                <div>
+                  <p className="font-bold group-hover:text-emerald-300 transition-colors">AI Conversation Partner</p>
+                  <p className="text-sm text-gray-400">Chat in {language.name} about everyday scenarios and get corrections</p>
+                </div>
+              </div>
+              <span className="text-emerald-400 text-sm font-semibold flex-shrink-0">Talk →</span>
+            </Link>
+
+            {/* Sound / script module */}
             <section className="mb-12">
               <div className="flex items-center gap-3 mb-4">
                 <div className="bg-violet-600 text-white text-xs font-bold px-3 py-1 rounded-full">
-                  START HERE
+                  {course.ui.soundsBadge}
                 </div>
-                <h2 className="text-xl font-bold">Hangul — Korean Alphabet</h2>
+                <h2 className="text-xl font-bold">{course.ui.soundsHeading}</h2>
               </div>
               <p className="text-gray-400 text-sm mb-6">
-                Complete all three Hangul modules to unlock grammar lessons.
+                {course.ui.soundsBlurb}
               </p>
-              <div className="grid sm:grid-cols-3 gap-4">
-                {hangulLessons.map((lesson, i) => (
+              <div className={`grid ${course.soundLessons.length === 4 ? 'sm:grid-cols-2' : 'sm:grid-cols-3'} gap-4`}>
+                {course.soundLessons.map((lesson, i) => (
                   <Link
                     key={lesson.id}
-                    href={`/learn/ko/hangul/${lesson.id}`}
+                    href={`/learn/${lang}/${course.soundsPath}/${lesson.id}`}
                     className="bg-gray-900 hover:bg-gray-800 border border-white/10 hover:border-violet-500/50 rounded-2xl p-5 transition-all group"
                   >
                     <div className="text-2xl mb-3">
-                      {i === 0 ? '🔤' : i === 1 ? '🔡' : '🧱'}
+                      {course.ui.soundIcons[i] ?? '🔤'}
                     </div>
                     <h3 className="font-semibold text-white group-hover:text-violet-300 transition-colors mb-1">
                       {lesson.title}
@@ -101,10 +110,10 @@ export default async function LearnPage({ params }: { params: Promise<{ lang: st
                 Explicit grammar instruction — rule first, then practice.
               </p>
               <div className="space-y-3">
-                {koreanGrammarUnits.map((unit, i) => (
+                {course.grammarUnits.map((unit, i) => (
                   <Link
                     key={unit.id}
-                    href={`/learn/ko/unit/${unit.id}`}
+                    href={`/learn/${lang}/unit/${unit.id}`}
                     className="flex items-center gap-4 bg-gray-900 hover:bg-gray-800 border border-white/10 hover:border-violet-500/50 rounded-2xl p-5 transition-all group"
                   >
                     <div className="w-10 h-10 rounded-full bg-gray-800 group-hover:bg-violet-900/50 flex items-center justify-center text-sm font-bold text-gray-400 group-hover:text-violet-300 transition-all flex-shrink-0">
@@ -127,14 +136,14 @@ export default async function LearnPage({ params }: { params: Promise<{ lang: st
                   </Link>
                 ))}
 
-                {/* Locked placeholder units */}
-                {Array.from({ length: 11 }, (_, i) => (
+                {/* Locked placeholder units (Korean's roadmap) */}
+                {Array.from({ length: course.ui.comingUnits }, (_, i) => (
                   <div
                     key={`locked-${i}`}
                     className="flex items-center gap-4 bg-gray-900/50 border border-white/5 rounded-2xl p-5 opacity-50 cursor-not-allowed"
                   >
                     <div className="w-10 h-10 rounded-full bg-gray-800 flex items-center justify-center text-sm font-bold text-gray-600 flex-shrink-0">
-                      {String(i + 6).padStart(2, '0')}
+                      {String(i + course.grammarUnits.length + 1).padStart(2, '0')}
                     </div>
                     <div className="flex-1">
                       <div className="flex items-center gap-2">
@@ -148,25 +157,33 @@ export default async function LearnPage({ params }: { params: Promise<{ lang: st
                     <span className="text-xs text-gray-700">🔒 Coming soon</span>
                   </div>
                 ))}
+
+                {course.ui.comingUnits === 0 && (
+                  <div className="bg-gray-900/50 border border-dashed border-white/10 rounded-2xl p-5 text-sm text-gray-500">
+                    <span className="font-semibold text-gray-400">Coming next:</span> {course.ui.comingNext}
+                  </div>
+                )}
               </div>
             </section>
           </>
         )}
 
-        {!isKorean && (
+        {!course && (
           <div className="bg-gray-900 border border-white/10 rounded-2xl p-10 text-center">
             <div className="text-5xl mb-4">{language.flag}</div>
             <h2 className="text-xl font-semibold mb-2">{language.name} — Coming Soon</h2>
             <p className="text-gray-400 max-w-md mx-auto text-sm">
-              {language.name} content is being built. Start with Korean for the full experience —
-              it has the deepest content and both AI features available now.
+              {language.name} is coming later. Korean and Portuguese are playable now, with lessons,
+              pronunciation practice and an AI conversation partner.
             </p>
-            <Link
-              href="/learn/ko"
-              className="inline-block mt-6 bg-violet-600 hover:bg-violet-500 text-white px-6 py-3 rounded-xl font-medium transition-colors text-sm"
-            >
-              Start Korean instead →
-            </Link>
+            <div className="flex flex-wrap gap-3 justify-center mt-6">
+              <Link href="/learn/ko" className="bg-violet-600 hover:bg-violet-500 text-white px-6 py-3 rounded-xl font-medium transition-colors text-sm">
+                🇰🇷 Learn Korean →
+              </Link>
+              <Link href="/learn/pt" className="bg-violet-600 hover:bg-violet-500 text-white px-6 py-3 rounded-xl font-medium transition-colors text-sm">
+                🇧🇷 Learn Portuguese →
+              </Link>
+            </div>
           </div>
         )}
       </div>

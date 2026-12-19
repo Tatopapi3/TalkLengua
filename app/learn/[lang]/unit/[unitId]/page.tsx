@@ -3,7 +3,8 @@
 import { notFound } from 'next/navigation'
 import Link from 'next/link'
 import { useState, use } from 'react'
-import { koreanGrammarUnits } from '@/content/korean/grammar'
+import { getCourse } from '@/content/courses'
+import { targetFontClass } from '@/content/languages'
 import { checkAnswer } from '@/lib/quiz/engine'
 import { recordAttempt, completeLesson } from '@/lib/progress/store'
 import { SpeakButton } from '@/components/ui/SpeakButton'
@@ -14,8 +15,9 @@ import type { QuizQuestion } from '@/types'
 
 export default function UnitPage({ params }: { params: Promise<{ lang: string; unitId: string }> }) {
   const { lang, unitId } = use(params)
-  const unit = koreanGrammarUnits.find(u => u.id === unitId)
+  const unit = getCourse(lang)?.grammarUnits.find(u => u.id === unitId)
   if (!unit) notFound()
+  const fontCls = targetFontClass(lang)
 
   const allQuestions: QuizQuestion[] = unit.lessons.flatMap(l => l.quiz as QuizQuestion[])
 
@@ -159,7 +161,7 @@ export default function UnitPage({ params }: { params: Promise<{ lang: string; u
               {unit.examples.map((ex, i) => (
                 <div key={i} className="bg-gray-900 border border-white/10 rounded-xl p-4 flex items-start gap-3">
                   <div className="flex-1">
-                    <p className="font-korean text-xl font-medium text-white mb-1">{ex.target}</p>
+                    <p className={`${fontCls} text-xl font-medium text-white mb-1`}>{ex.target}</p>
                     <p className="text-gray-400 text-sm">{ex.english}</p>
                   </div>
                   <SpeakButton text={ex.target} lang={lang} size="sm" />
@@ -195,8 +197,8 @@ export default function UnitPage({ params }: { params: Promise<{ lang: string; u
 
           <p className="text-xs text-gray-500 uppercase tracking-widest mt-8 mb-3">{currentQ.grammarTopic}</p>
           <div className="flex items-start gap-3 mb-1">
-            <h2 className="text-2xl font-bold font-korean flex-1">{currentQ.prompt}</h2>
-            <SpeakButton text={currentQ.prompt} lang={lang} size="sm" />
+            <h2 className={`text-2xl font-bold ${fontCls} flex-1`}>{currentQ.prompt}</h2>
+            {(currentQ.audio ?? currentQ.prompt) !== '' && <SpeakButton text={currentQ.audio ?? currentQ.prompt} lang={lang} size="sm" />}
           </div>
           {currentQ.promptTranslation && (
             <p className="text-gray-400 text-sm mb-10 italic">{currentQ.promptTranslation}</p>
@@ -205,7 +207,7 @@ export default function UnitPage({ params }: { params: Promise<{ lang: string; u
 
           {/* Multiple choice — 2-column tiles */}
           {currentQ.type === 'multiple_choice' && (
-            <div className="grid grid-cols-2 gap-3">
+            <div className={`grid ${(currentQ.options ?? []).some(o => o.length > 18) ? 'grid-cols-1' : 'grid-cols-2'} gap-3`}>
               {currentQ.options?.map(option => {
                 let cls = 'bg-gray-900 border-2 border-white/20 hover:border-violet-500 hover:bg-gray-800 cursor-pointer text-white'
                 if (selected !== null) {
@@ -217,7 +219,7 @@ export default function UnitPage({ params }: { params: Promise<{ lang: string; u
                   <button
                     key={option}
                     onClick={() => handleSelect(option)}
-                    className={`${cls} rounded-2xl px-5 py-6 text-center font-semibold text-lg font-korean transition-all`}
+                    className={`${cls} rounded-2xl px-5 py-6 text-center font-semibold ${option.length > 18 ? 'text-base' : 'text-lg'} ${fontCls} transition-all`}
                   >
                     {option}
                   </button>
@@ -236,7 +238,7 @@ export default function UnitPage({ params }: { params: Promise<{ lang: string; u
                 onKeyDown={e => e.key === 'Enter' && handleFillSubmit()}
                 disabled={isCorrect !== null}
                 placeholder="Type your answer..."
-                className="flex-1 bg-gray-900 border-2 border-white/20 rounded-2xl px-4 py-4 text-white font-korean text-lg focus:outline-none focus:border-violet-500 disabled:opacity-60"
+                className={`flex-1 bg-gray-900 border-2 border-white/20 rounded-2xl px-4 py-4 text-white ${fontCls} text-lg focus:outline-none focus:border-violet-500 disabled:opacity-60`}
               />
               <MicButton lang={lang} onResult={text => setFillInput(text)} disabled={isCorrect !== null} />
               <button
@@ -259,7 +261,7 @@ export default function UnitPage({ params }: { params: Promise<{ lang: string; u
                 onKeyDown={e => e.key === 'Enter' && handleFillSubmit()}
                 disabled={isCorrect !== null}
                 placeholder="Type the correct sentence..."
-                className="flex-1 bg-gray-900 border-2 border-white/20 rounded-2xl px-4 py-4 text-white font-korean text-lg focus:outline-none focus:border-violet-500 disabled:opacity-60"
+                className={`flex-1 bg-gray-900 border-2 border-white/20 rounded-2xl px-4 py-4 text-white ${fontCls} text-lg focus:outline-none focus:border-violet-500 disabled:opacity-60`}
               />
               <MicButton lang={lang} onResult={text => setFillInput(text)} disabled={isCorrect !== null} />
               <button
@@ -293,7 +295,7 @@ export default function UnitPage({ params }: { params: Promise<{ lang: string; u
                 {!isCorrect && (
                   <div className="flex items-center gap-2 mt-0.5">
                     <p className="text-sm text-gray-300">
-                      Answer: <span className="font-korean font-bold text-white">{currentQ.correctAnswer}</span>
+                      Answer: <span className={`${fontCls} font-bold text-white`}>{currentQ.correctAnswer}</span>
                     </p>
                     <SpeakButton text={currentQ.correctAnswer} lang={lang} size="sm" />
                   </div>
