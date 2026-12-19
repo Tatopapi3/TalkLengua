@@ -6,7 +6,8 @@
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
-    "test:content": "node scripts/validate-content.cjs"
+    "test:content": "node scripts/validate-content.cjs",
+    "test:ui": "node scripts/test-ui-lib.cjs"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^0.91.1",
