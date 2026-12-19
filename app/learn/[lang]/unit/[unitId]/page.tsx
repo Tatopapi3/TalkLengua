@@ -8,8 +8,8 @@ import { targetFontClass } from '@/content/languages'
 import { checkAnswer } from '@/lib/quiz/engine'
 import { recordAttempt, completeLesson } from '@/lib/progress/store'
 import { SpeakButton } from '@/components/ui/SpeakButton'
-import { MicButton } from '@/components/ui/MicButton'
-import { ThemeToggle } from '@/components/ui/ThemeToggle'
+import { LevelChip } from '@/components/ui/bits'
+import { ChoiceGrid, FeedbackSheet, QuestionHeading, QuizSummary, QuizTopBar, StreakChip, TextAnswer } from '@/components/quiz/parts'
 import { playCorrect, playWrong } from '@/lib/sounds'
 import type { QuizQuestion } from '@/types'
 
@@ -28,6 +28,7 @@ export default function UnitPage({ params }: { params: Promise<{ lang: string; u
   const [isCorrect, setIsCorrect] = useState<boolean | null>(null)
   const [explanation, setExplanation] = useState<string | null>(null)
   const [loadingExplanation, setLoadingExplanation] = useState(false)
+  const [explainFailed, setExplainFailed] = useState(false)
   const [score, setScore] = useState(0)
   const [streak, setStreak] = useState(0)
   const [done, setDone] = useState(false)
@@ -36,6 +37,7 @@ export default function UnitPage({ params }: { params: Promise<{ lang: string; u
 
   async function fetchExplanation(q: QuizQuestion, userAnswer: string) {
     setLoadingExplanation(true)
+    setExplainFailed(false)
     try {
       const res = await fetch('/api/explain', {
         method: 'POST',
@@ -52,8 +54,10 @@ export default function UnitPage({ params }: { params: Promise<{ lang: string; u
       })
       const data = await res.json()
       setExplanation(data.explanation ?? null)
+      if (!data.explanation) setExplainFailed(true)
     } catch {
       setExplanation(null)
+      setExplainFailed(true)
     } finally {
       setLoadingExplanation(false)
     }
@@ -103,218 +107,118 @@ export default function UnitPage({ params }: { params: Promise<{ lang: string; u
       setFillInput('')
       setIsCorrect(null)
       setExplanation(null)
+      setExplainFailed(false)
     }
   }
 
+  const langTag = lang === 'ko' ? 'ko' : 'pt-BR'
+
   if (done) {
     return (
-      <main className="min-h-screen bg-gray-950 text-white flex items-center justify-center px-6">
-        <div className="max-w-md w-full text-center">
-          <div className="text-6xl mb-4">{score === allQuestions.length ? '🎉' : '📖'}</div>
-          <h1 className="text-3xl font-bold mb-2">Unit Complete</h1>
-          <p className="text-gray-400 mb-2">{score} / {allQuestions.length} correct</p>
-          <div className="text-4xl font-bold text-violet-400 mb-8">
-            {Math.round((score / allQuestions.length) * 100)}%
-          </div>
-          <Link href={`/learn/${lang}`} className="bg-violet-600 hover:bg-violet-500 text-white font-semibold px-6 py-3 rounded-xl transition-colors">
-            Back to lessons
-          </Link>
-        </div>
-      </main>
+      <div data-lang={lang}>
+        <QuizTopBar backHref={`/learn/${lang}`} backLabel="Lessons" title={unit.title} />
+        <QuizSummary score={score} total={allQuestions.length} title="Unit complete" backHref={`/learn/${lang}`} backLabel="Back to lessons" />
+      </div>
     )
   }
 
   return (
-    <main className="min-h-screen bg-gray-950 text-white">
-      <nav className="flex items-center justify-between px-6 py-4 border-b border-white/10">
-        <Link href={`/learn/${lang}`} className="text-gray-400 hover:text-white transition-colors text-sm">
-          ← Back
-        </Link>
-        <span className="text-sm font-medium">{unit.title}</span>
-        <div className="flex items-center gap-3">
-          {phase === 'quiz' && (
-            <span className="text-sm text-gray-400">{questionIndex + 1} / {allQuestions.length}</span>
-          )}
-          <ThemeToggle />
-        </div>
-      </nav>
+    <div data-lang={lang} className="min-h-screen">
+      <QuizTopBar
+        backHref={`/learn/${lang}`}
+        backLabel="Lessons"
+        title={unit.title}
+        position={phase === 'quiz' ? questionIndex + 1 : undefined}
+        total={phase === 'quiz' ? allQuestions.length : undefined}
+        progress={phase === 'quiz' ? ((questionIndex + (isCorrect !== null ? 1 : 0)) / allQuestions.length) * 100 : undefined}
+      />
 
       {phase === 'learn' ? (
-        <div className="max-w-3xl mx-auto px-6 py-12">
-          <div className="flex items-center gap-2 mb-2">
-            <span className="text-xs bg-gray-800 text-gray-400 px-2 py-1 rounded-full">{unit.level}</span>
-            <span className="text-xs text-gray-600">Unit {unit.order}</span>
+        <main id="main" className="mx-auto max-w-3xl px-4 pb-32 pt-8 sm:px-6 sm:pt-12">
+          <div className="flex items-center gap-2.5">
+            <LevelChip level={unit.level} />
+            <span className="eyebrow">Unit {unit.order}</span>
           </div>
-          <h1 className="text-3xl font-bold mb-1">{unit.title}</h1>
-          <p className="text-violet-400 font-medium mb-8">{unit.subtitle}</p>
+          <h1 className="mt-3 text-3xl font-bold sm:text-4xl">{unit.title}</h1>
+          <p lang={langTag} className={`${fontCls} mt-1.5 text-lg font-semibold text-accent`}>{unit.subtitle}</p>
 
           {/* Grammar explanation */}
-          <div className="bg-gray-900 border border-white/10 rounded-2xl p-6 mb-8">
-            <h2 className="font-semibold text-white mb-4 text-sm uppercase tracking-widest text-gray-400">Grammar Rule</h2>
-            <div className="text-gray-200 leading-relaxed whitespace-pre-line">{unit.explanation}</div>
-          </div>
+          <section className="card anim-rise mt-8 overflow-hidden" aria-labelledby="rule-h">
+            <div className="flex">
+              <div className="w-1.5 shrink-0 bg-gradient-to-b from-accent to-accent-2" aria-hidden />
+              <div className="min-w-0 p-6">
+                <h2 id="rule-h" className="eyebrow mb-3">Grammar rule</h2>
+                <div className="whitespace-pre-line text-[15.5px] leading-relaxed text-fg">{unit.explanation}</div>
+              </div>
+            </div>
+          </section>
 
           {/* Examples */}
-          <div className="mb-10">
-            <h2 className="font-semibold text-gray-400 text-sm uppercase tracking-widest mb-4">Examples</h2>
-            <div className="space-y-3">
+          <section className="mt-10" aria-labelledby="ex-h">
+            <h2 id="ex-h" className="eyebrow mb-4">Examples</h2>
+            <ul className="space-y-3">
               {unit.examples.map((ex, i) => (
-                <div key={i} className="bg-gray-900 border border-white/10 rounded-xl p-4 flex items-start gap-3">
-                  <div className="flex-1">
-                    <p className={`${fontCls} text-xl font-medium text-white mb-1`}>{ex.target}</p>
-                    <p className="text-gray-400 text-sm">{ex.english}</p>
+                <li key={i} className="card anim-rise flex items-start gap-3 p-4" style={{ animationDelay: `${i * 60}ms` }}>
+                  <div className="min-w-0 flex-1">
+                    <p lang={langTag} className={`${fontCls} text-xl font-semibold leading-snug`}>{ex.target}</p>
+                    <p className="mt-1 text-sm text-muted">{ex.english}</p>
                   </div>
-                  <SpeakButton text={ex.target} lang={lang} size="sm" />
-                </div>
+                  <SpeakButton text={ex.target} lang={lang} size="sm" label={`Hear: ${ex.target}`} />
+                </li>
               ))}
+            </ul>
+          </section>
+
+          <div className="fixed inset-x-0 bottom-0 z-20 border-t border-line bg-bg/90 px-4 py-3 backdrop-blur-xl" style={{ paddingBottom: 'max(0.75rem, env(safe-area-inset-bottom))' }}>
+            <div className="mx-auto max-w-3xl sm:px-6">
+              <button onClick={() => setPhase('quiz')} className="btn-primary w-full py-3.5 text-base">
+                Start quiz · {allQuestions.length} questions →
+              </button>
             </div>
           </div>
-
-          <button
-            onClick={() => setPhase('quiz')}
-            className="bg-violet-600 hover:bg-violet-500 text-white font-semibold px-8 py-4 rounded-xl transition-colors"
-          >
-            Start Quiz ({allQuestions.length} questions) →
-          </button>
-        </div>
+        </main>
       ) : (
-        <div className="max-w-2xl mx-auto px-6 pt-8 pb-52">
-          {/* Progress bar */}
-          <div className="w-full bg-gray-800 rounded-full h-2 mb-4">
-            <div
-              className="bg-violet-500 h-2 rounded-full transition-all"
-              style={{ width: `${(questionIndex / allQuestions.length) * 100}%` }}
-            />
-          </div>
+        <main id="main" className="mx-auto max-w-2xl px-4 pb-72 pt-6 sm:px-6 sm:pt-8">
+          <StreakChip streak={streak} />
+          <QuestionHeading
+            key={currentQ.id}
+            topic={currentQ.grammarTopic}
+            prompt={currentQ.prompt}
+            translation={currentQ.promptTranslation}
+            audio={currentQ.audio}
+            lang={lang}
+          />
 
-          {streak >= 3 && (
-            <div className="text-center mb-4">
-              <span className="inline-flex items-center gap-1.5 bg-amber-500/10 border border-amber-500/30 text-amber-400 text-sm font-bold px-4 py-1.5 rounded-full">
-                🔥 {streak} in a row!
-              </span>
-            </div>
-          )}
-
-          <p className="text-xs text-gray-500 uppercase tracking-widest mt-8 mb-3">{currentQ.grammarTopic}</p>
-          <div className="flex items-start gap-3 mb-1">
-            <h2 className={`text-2xl font-bold ${fontCls} flex-1`}>{currentQ.prompt}</h2>
-            {(currentQ.audio ?? currentQ.prompt) !== '' && <SpeakButton text={currentQ.audio ?? currentQ.prompt} lang={lang} size="sm" />}
-          </div>
-          {currentQ.promptTranslation && (
-            <p className="text-gray-400 text-sm mb-10 italic">{currentQ.promptTranslation}</p>
-          )}
-          {!currentQ.promptTranslation && <div className="mb-10" />}
-
-          {/* Multiple choice — 2-column tiles */}
           {currentQ.type === 'multiple_choice' && (
-            <div className={`grid ${(currentQ.options ?? []).some(o => o.length > 18) ? 'grid-cols-1' : 'grid-cols-2'} gap-3`}>
-              {currentQ.options?.map(option => {
-                let cls = 'bg-gray-900 border-2 border-white/20 hover:border-violet-500 hover:bg-gray-800 cursor-pointer text-white'
-                if (selected !== null) {
-                  if (option === currentQ.correctAnswer) cls = 'bg-violet-900/40 border-2 border-violet-500 text-violet-300 cursor-default'
-                  else if (option === selected) cls = 'bg-red-900/40 border-2 border-red-500 text-red-300 cursor-default'
-                  else cls = 'bg-gray-900 border-2 border-white/10 text-gray-600 cursor-default opacity-50'
-                }
-                return (
-                  <button
-                    key={option}
-                    onClick={() => handleSelect(option)}
-                    className={`${cls} rounded-2xl px-5 py-6 text-center font-semibold ${option.length > 18 ? 'text-base' : 'text-lg'} ${fontCls} transition-all`}
-                  >
-                    {option}
-                  </button>
-                )
-              })}
-            </div>
+            <ChoiceGrid options={currentQ.options ?? []} correct={currentQ.correctAnswer} selected={selected} onSelect={handleSelect} lang={lang} wide={(currentQ.options ?? []).some(o => o.length > 18) || undefined} />
           )}
 
-          {/* Fill in the blank */}
-          {currentQ.type === 'fill_blank' && (
-            <div className="flex gap-3">
-              <input
-                type="text"
-                value={fillInput}
-                onChange={e => setFillInput(e.target.value)}
-                onKeyDown={e => e.key === 'Enter' && handleFillSubmit()}
-                disabled={isCorrect !== null}
-                placeholder="Type your answer..."
-                className={`flex-1 bg-gray-900 border-2 border-white/20 rounded-2xl px-4 py-4 text-white ${fontCls} text-lg focus:outline-none focus:border-violet-500 disabled:opacity-60`}
-              />
-              <MicButton lang={lang} onResult={text => setFillInput(text)} disabled={isCorrect !== null} />
-              <button
-                onClick={handleFillSubmit}
-                disabled={isCorrect !== null || !fillInput.trim()}
-                className="bg-violet-600 hover:bg-violet-500 disabled:opacity-40 text-white font-bold px-6 py-4 rounded-2xl transition-colors"
-              >
-                Check
-              </button>
-            </div>
+          {(currentQ.type === 'fill_blank' || currentQ.type === 'sentence_reorder') && (
+            <TextAnswer
+              key={currentQ.id}
+              value={fillInput}
+              onChange={setFillInput}
+              onSubmit={handleFillSubmit}
+              disabled={isCorrect !== null}
+              placeholder={currentQ.type === 'fill_blank' ? 'Type your answer…' : 'Type the correct sentence…'}
+              lang={lang}
+              label={currentQ.type === 'fill_blank' ? 'Your answer' : 'The correct sentence'}
+            />
           )}
-
-          {/* Sentence reorder */}
-          {currentQ.type === 'sentence_reorder' && (
-            <div className="flex gap-3">
-              <input
-                type="text"
-                value={fillInput}
-                onChange={e => setFillInput(e.target.value)}
-                onKeyDown={e => e.key === 'Enter' && handleFillSubmit()}
-                disabled={isCorrect !== null}
-                placeholder="Type the correct sentence..."
-                className={`flex-1 bg-gray-900 border-2 border-white/20 rounded-2xl px-4 py-4 text-white ${fontCls} text-lg focus:outline-none focus:border-violet-500 disabled:opacity-60`}
-              />
-              <MicButton lang={lang} onResult={text => setFillInput(text)} disabled={isCorrect !== null} />
-              <button
-                onClick={handleFillSubmit}
-                disabled={isCorrect !== null || !fillInput.trim()}
-                className="bg-violet-600 hover:bg-violet-500 disabled:opacity-40 text-white font-bold px-6 py-4 rounded-2xl transition-colors"
-              >
-                Check
-              </button>
-            </div>
-          )}
-        </div>
+        </main>
       )}
 
-      {/* Fixed bottom feedback panel */}
       {phase === 'quiz' && isCorrect !== null && (
-        <div className={`fixed bottom-0 left-0 right-0 border-t px-6 py-5 backdrop-blur-sm ${
-          isCorrect ? 'bg-violet-950/95 border-violet-800' : 'bg-red-950/95 border-red-800'
-        }`}>
-          <div className="max-w-2xl mx-auto flex items-center justify-between gap-4">
-            <div className="flex items-center gap-4 min-w-0">
-              <div className={`w-12 h-12 rounded-full flex items-center justify-center text-2xl font-bold flex-shrink-0 ${
-                isCorrect ? 'bg-violet-500' : 'bg-red-500'
-              }`}>
-                {isCorrect ? '✓' : '✗'}
-              </div>
-              <div className="min-w-0">
-                <p className={`font-bold text-xl ${isCorrect ? 'text-violet-300' : 'text-red-400'}`}>
-                  {isCorrect ? 'Excellent!' : 'Incorrect'}
-                </p>
-                {!isCorrect && (
-                  <div className="flex items-center gap-2 mt-0.5">
-                    <p className="text-sm text-gray-300">
-                      Answer: <span className={`${fontCls} font-bold text-white`}>{currentQ.correctAnswer}</span>
-                    </p>
-                    <SpeakButton text={currentQ.correctAnswer} lang={lang} size="sm" />
-                  </div>
-                )}
-                {loadingExplanation && <p className="text-sm text-gray-400 italic mt-1">Getting explanation…</p>}
-                {explanation && <p className="text-sm text-gray-300 mt-1 leading-relaxed">{explanation}</p>}
-              </div>
-            </div>
-            <button
-              onClick={handleNext}
-              className={`flex-shrink-0 px-8 py-4 rounded-2xl font-bold text-white uppercase tracking-wide transition-colors ${
-                isCorrect ? 'bg-violet-600 hover:bg-violet-500' : 'bg-red-500 hover:bg-red-400'
-              }`}
-            >
-              Continue
-            </button>
-          </div>
-        </div>
+        <FeedbackSheet
+          correct={isCorrect}
+          answer={currentQ.correctAnswer}
+          lang={lang}
+          explanation={explanation}
+          loading={loadingExplanation}
+          unavailable={explainFailed}
+          onContinue={handleNext}
+        />
       )}
-    </main>
+    </div>
   )
 }

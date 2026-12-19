@@ -8,7 +8,7 @@ import { targetFontClass } from '@/content/languages'
 import { checkAnswer } from '@/lib/quiz/engine'
 import { recordAttempt, completeLesson } from '@/lib/progress/store'
 import { SpeakButton } from '@/components/ui/SpeakButton'
-import { ThemeToggle } from '@/components/ui/ThemeToggle'
+import { ChoiceGrid, FeedbackSheet, QuestionHeading, QuizSummary, QuizTopBar, StreakChip } from '@/components/quiz/parts'
 import { playCorrect, playWrong } from '@/lib/sounds'
 import type { QuizQuestion } from '@/types'
 
@@ -24,6 +24,7 @@ export default function SoundLessonView({ lang, lessonId }: { lang: string; less
   const [isCorrect, setIsCorrect] = useState<boolean | null>(null)
   const [explanation, setExplanation] = useState<string | null>(null)
   const [loadingExplanation, setLoadingExplanation] = useState(false)
+  const [explainFailed, setExplainFailed] = useState(false)
   const [score, setScore] = useState(0)
   const [streak, setStreak] = useState(0)
   const [done, setDone] = useState(false)
@@ -33,6 +34,7 @@ export default function SoundLessonView({ lang, lessonId }: { lang: string; less
 
   async function fetchExplanation(q: QuizQuestion, userAnswer: string) {
     setLoadingExplanation(true)
+    setExplainFailed(false)
     try {
       const res = await fetch('/api/explain', {
         method: 'POST',
@@ -49,8 +51,10 @@ export default function SoundLessonView({ lang, lessonId }: { lang: string; less
       })
       const data = await res.json()
       setExplanation(data.explanation ?? null)
+      if (!data.explanation) setExplainFailed(true)
     } catch {
       setExplanation(null)
+      setExplainFailed(true)
     } finally {
       setLoadingExplanation(false)
     }
@@ -89,200 +93,138 @@ export default function SoundLessonView({ lang, lessonId }: { lang: string; less
       setSelected(null)
       setIsCorrect(null)
       setExplanation(null)
+      setExplainFailed(false)
     }
   }
 
+  const langTag = lang === 'ko' ? 'ko' : 'pt-BR'
+
   if (done) {
     return (
-      <main className="min-h-screen bg-gray-950 text-white flex items-center justify-center px-6">
-        <div className="max-w-md w-full text-center">
-          <div className="text-6xl mb-4">{score === questions.length ? '🎉' : '📚'}</div>
-          <h1 className="text-3xl font-bold mb-2">
-            {score === questions.length ? 'Perfect!' : 'Lesson Complete'}
-          </h1>
-          <p className="text-gray-400 mb-2">
-            You got {score} of {questions.length} correct
-          </p>
-          <div className="text-4xl font-bold text-violet-400 mb-8">
-            {Math.round((score / questions.length) * 100)}%
-          </div>
-          <div className="flex flex-col gap-3">
-            <Link href={`/learn/${lang}`} className="bg-violet-600 hover:bg-violet-500 text-white font-semibold px-6 py-3 rounded-xl transition-colors">
-              Back to lessons
-            </Link>
-          </div>
-        </div>
-      </main>
+      <div data-lang={lang}>
+        <QuizTopBar backHref={`/learn/${lang}`} backLabel="Lessons" title={lesson.title} />
+        <QuizSummary score={score} total={questions.length} title="Lesson complete" perfectTitle="Perfect!" backHref={`/learn/${lang}`} backLabel="Back to lessons" />
+      </div>
     )
   }
 
   return (
-    <main className="min-h-screen bg-gray-950 text-white">
-      <nav className="flex items-center justify-between px-6 py-4 border-b border-white/10">
-        <Link href={`/learn/${lang}`} className="text-gray-400 hover:text-white transition-colors text-sm">
-          ← Back
-        </Link>
-        <span className="text-sm font-medium">{lesson.title}</span>
-        <div className="flex items-center gap-3">
-          {phase === 'quiz' && (
-            <span className="text-sm text-gray-400">{questionIndex + 1} / {questions.length}</span>
-          )}
-          <ThemeToggle />
-        </div>
-      </nav>
+    <div data-lang={lang} className="min-h-screen">
+      <QuizTopBar
+        backHref={`/learn/${lang}`}
+        backLabel="Lessons"
+        title={lesson.title}
+        position={phase === 'quiz' ? questionIndex + 1 : undefined}
+        total={phase === 'quiz' ? questions.length : undefined}
+        progress={phase === 'quiz' ? ((questionIndex + (selected !== null ? 1 : 0)) / questions.length) * 100 : undefined}
+      />
 
       {phase === 'learn' ? (
-        <div className="max-w-3xl mx-auto px-6 py-12">
-          <h1 className="text-3xl font-bold mb-2">{lesson.title}</h1>
-          <p className="text-gray-400 mb-6">{lesson.description}</p>
+        <main id="main" className="mx-auto max-w-3xl px-4 pb-32 pt-8 sm:px-6 sm:pt-12">
+          <p className="eyebrow">{lang === 'ko' ? 'Hangul module' : 'Sounds & spelling'}</p>
+          <h1 className="mt-2 text-3xl font-bold sm:text-4xl">{lesson.title}</h1>
+          <p className="mt-2 text-muted">{lesson.description}</p>
+
           {lesson.intro && (
-            <div className="bg-gray-900 border border-white/10 rounded-2xl p-5 mb-8 text-gray-300 text-sm leading-relaxed">{lesson.intro}</div>
+            <div className="card anim-rise mt-6 overflow-hidden">
+              <div className="flex">
+                <div className="w-1.5 shrink-0 bg-gradient-to-b from-accent to-accent-2" aria-hidden />
+                <p className="p-5 text-[15px] leading-relaxed text-fg">{lesson.intro}</p>
+              </div>
+            </div>
           )}
 
           {lesson.characters && lesson.characters.length > 0 && (
-            <div className="grid grid-cols-4 sm:grid-cols-6 gap-3 mb-10">
-              {lesson.characters.map(char => (
-                <div key={char.character} className="bg-gray-900 border border-white/10 rounded-xl p-4 text-center group relative">
-                  <div className={`text-3xl ${fontCls} font-bold mb-1`}>{char.character}</div>
-                  <div className="text-xs text-gray-400 mb-2">{char.romanization}</div>
-                  <div className="flex justify-center">
-                    <SpeakButton text={char.character} lang={lang} size="sm" />
-                  </div>
-                </div>
+            <ul className="mt-8 grid grid-cols-3 gap-3 sm:grid-cols-5" aria-label="Characters">
+              {lesson.characters.map((char, i) => (
+                <li key={char.character} className="card anim-rise flex flex-col items-center gap-1 p-3.5 text-center" style={{ animationDelay: `${Math.min(i, 12) * 25}ms` }}>
+                  <span lang={langTag} className={`${fontCls} text-4xl font-bold leading-none text-fg`}>{char.character}</span>
+                  <span className="text-xs font-medium text-muted">{char.romanization}</span>
+                  <SpeakButton text={char.character} lang={lang} size="sm" label={`Hear ${char.character}`} />
+                </li>
               ))}
-            </div>
+            </ul>
           )}
 
           {lesson.syllableExamples && (
-            <div className="space-y-4 mb-10">
+            <ul className="mt-8 space-y-3" aria-label="Syllable examples">
               {lesson.syllableExamples.map(ex => (
-                <div key={ex.result} className="bg-gray-900 border border-white/10 rounded-xl p-5 flex items-center gap-4">
-                  <div className={`text-3xl ${fontCls} font-bold text-violet-400`}>{ex.result}</div>
-                  <div className="text-gray-400 flex-1">
-                    <span className="text-white">{ex.components.join(' + ')}</span>
+                <li key={ex.result} className="card flex items-center gap-4 p-4">
+                  <span lang={langTag} className={`${fontCls} min-w-14 text-center text-4xl font-bold text-accent`}>{ex.result}</span>
+                  <div className="min-w-0 flex-1 text-sm text-muted">
+                    <span className="font-semibold text-fg">{ex.components.join(' + ')}</span>
                     {' = '}
-                    <span className={fontCls}>{ex.result}</span>
+                    <span lang={langTag} className={fontCls}>{ex.result}</span>
                     {' · '}
                     {ex.romanization}
                     {' · '}
-                    <span className="text-gray-500 italic">{ex.meaning}</span>
+                    <span className="italic">{ex.meaning}</span>
                   </div>
-                  <SpeakButton text={ex.result} lang={lang} size="sm" />
-                </div>
+                  <SpeakButton text={ex.result} lang={lang} size="sm" label={`Hear ${ex.result}`} />
+                </li>
               ))}
-            </div>
+            </ul>
           )}
 
           {lesson.entries && lesson.entries.length > 0 && (
-            <div className="space-y-3 mb-10">
-              <p className="text-xs text-gray-500">Respelling guide: <b className="text-gray-300">CAPITALS</b> = stressed syllable · <b className="text-gray-300">~</b> = nasal vowel (let the air through your nose)</p>
-              {lesson.entries.map(e => (
-                <div key={e.spelling + e.example} className="bg-gray-900 border border-white/10 rounded-xl p-4 flex items-start gap-4">
-                  <div className="w-28 flex-shrink-0">
-                    <div className="text-2xl font-bold text-violet-400 leading-tight">{e.spelling}</div>
-                  </div>
-                  <div className="flex-1 min-w-0">
-                    <p className="text-lg font-semibold text-white">{e.example} <span className="text-sm font-normal text-gray-400">· {e.exampleEnglish}</span></p>
-                    <p className="text-sm text-violet-300 font-mono mt-0.5">{e.respelling}</p>
-                    {e.note && <p className="text-xs text-gray-400 mt-1.5 leading-relaxed">{e.note}</p>}
-                  </div>
-                  <SpeakButton text={e.example} lang={lang} size="sm" />
-                </div>
-              ))}
-            </div>
+            <section className="mt-8" aria-label="Sound guide">
+              <p className="mb-4 rounded-xl border border-line bg-surface-2 px-4 py-3 text-xs leading-relaxed text-muted">
+                Respelling guide: <b className="text-fg">CAPITALS</b> = stressed syllable · <b className="text-fg">~</b> = nasal vowel (let the air through your nose)
+              </p>
+              <ul className="space-y-3">
+                {lesson.entries.map((e, i) => (
+                  <li key={e.spelling + e.example} className="card anim-rise flex items-start gap-4 p-4" style={{ animationDelay: `${Math.min(i, 10) * 30}ms` }}>
+                    <div className="flex h-14 w-20 shrink-0 items-center justify-center rounded-xl border border-accent-line bg-accent-soft">
+                      <span lang={langTag} className="text-2xl font-bold leading-none text-accent">{e.spelling}</span>
+                    </div>
+                    <div className="min-w-0 flex-1">
+                      <p lang={langTag} className="text-lg font-semibold leading-snug">{e.example} <span className="text-sm font-normal text-muted" lang="en">· {e.exampleEnglish}</span></p>
+                      <p className="mt-0.5 font-mono text-sm text-accent">{e.respelling}</p>
+                      {e.note && <p className="mt-1.5 text-sm leading-relaxed text-muted">{e.note}</p>}
+                    </div>
+                    <SpeakButton text={e.example} lang={lang} size="sm" label={`Hear ${e.example}`} />
+                  </li>
+                ))}
+              </ul>
+            </section>
           )}
 
-          <button
-            onClick={() => setPhase('quiz')}
-            className="bg-violet-600 hover:bg-violet-500 text-white font-semibold px-8 py-4 rounded-xl transition-colors"
-          >
-            Start Quiz ({questions.length} questions) →
-          </button>
-        </div>
+          <div className="fixed inset-x-0 bottom-0 z-20 border-t border-line bg-bg/90 px-4 py-3 backdrop-blur-xl" style={{ paddingBottom: 'max(0.75rem, env(safe-area-inset-bottom))' }}>
+            <div className="mx-auto max-w-3xl sm:px-6">
+              <button onClick={() => setPhase('quiz')} className="btn-primary w-full py-3.5 text-base">
+                Start quiz · {questions.length} questions →
+              </button>
+            </div>
+          </div>
+        </main>
       ) : (
-        <div className="max-w-2xl mx-auto px-6 pt-8 pb-52">
-          {/* Progress bar */}
-          <div className="w-full bg-gray-800 rounded-full h-2 mb-4">
-            <div
-              className="bg-violet-500 h-2 rounded-full transition-all"
-              style={{ width: `${((questionIndex) / questions.length) * 100}%` }}
-            />
-          </div>
-
-          {streak >= 3 && (
-            <div className="text-center mb-4">
-              <span className="inline-flex items-center gap-1.5 bg-amber-500/10 border border-amber-500/30 text-amber-400 text-sm font-bold px-4 py-1.5 rounded-full">
-                🔥 {streak} in a row!
-              </span>
-            </div>
-          )}
-
-          <p className="text-xs text-gray-500 uppercase tracking-widest mt-8 mb-2">{currentQ.grammarTopic}</p>
-          <p className="text-lg font-semibold text-gray-300 mb-6">Choose the correct answer</p>
-          <div className={`flex items-center gap-4 ${currentQ.promptTranslation ? 'mb-2' : 'mb-12'}`}>
-            <span className={`${currentQ.prompt.length <= 4 ? 'text-5xl' : currentQ.prompt.length <= 16 ? 'text-3xl' : 'text-xl leading-snug'} ${fontCls} font-bold`}>{currentQ.prompt}</span>
-            {(currentQ.audio ?? currentQ.prompt) !== '' && <SpeakButton text={currentQ.audio ?? currentQ.prompt} lang={lang} size="sm" />}
-          </div>
-          {currentQ.promptTranslation && <p className="text-gray-400 text-sm mb-10 italic">{currentQ.promptTranslation}</p>}
-
-          <div className={`grid ${(currentQ.options ?? []).some(o => o.length > 14) ? 'grid-cols-1' : 'grid-cols-2'} gap-3`}>
-            {currentQ.options?.map(option => {
-              let cls = 'bg-gray-900 border-2 border-white/20 hover:border-violet-500 hover:bg-gray-800 cursor-pointer text-white'
-              if (selected !== null) {
-                if (option === currentQ.correctAnswer) cls = 'bg-violet-900/40 border-2 border-violet-500 text-violet-300 cursor-default'
-                else if (option === selected) cls = 'bg-red-900/40 border-2 border-red-500 text-red-300 cursor-default'
-                else cls = 'bg-gray-900 border-2 border-white/10 text-gray-600 cursor-default opacity-50'
-              }
-              return (
-                <button
-                  key={option}
-                  onClick={() => handleSelect(option)}
-                  className={`${cls} rounded-2xl px-5 py-6 text-center font-semibold ${option.length > 14 ? 'text-base' : 'text-lg'} ${fontCls} transition-all`}
-                >
-                  {option}
-                </button>
-              )
-            })}
-          </div>
-        </div>
+        <main id="main" className="mx-auto max-w-2xl px-4 pb-72 pt-6 sm:px-6 sm:pt-8">
+          <StreakChip streak={streak} />
+          <QuestionHeading
+            key={currentQ.id}
+            topic={currentQ.grammarTopic}
+            hint="Choose the correct answer"
+            prompt={currentQ.prompt}
+            translation={currentQ.promptTranslation}
+            audio={currentQ.audio}
+            lang={lang}
+            size="xl"
+          />
+          <ChoiceGrid options={currentQ.options ?? []} correct={currentQ.correctAnswer} selected={selected} onSelect={handleSelect} lang={lang} wide={(currentQ.options ?? []).some(o => o.length > 14) || undefined} />
+        </main>
       )}
 
-      {/* Fixed bottom feedback panel */}
       {phase === 'quiz' && selected !== null && (
-        <div className={`fixed bottom-0 left-0 right-0 border-t px-6 py-5 backdrop-blur-sm ${
-          isCorrect ? 'bg-violet-950/95 border-violet-800' : 'bg-red-950/95 border-red-800'
-        }`}>
-          <div className="max-w-2xl mx-auto flex items-center justify-between gap-4">
-            <div className="flex items-center gap-4 min-w-0">
-              <div className={`w-12 h-12 rounded-full flex items-center justify-center text-2xl font-bold flex-shrink-0 ${
-                isCorrect ? 'bg-violet-500' : 'bg-red-500'
-              }`}>
-                {isCorrect ? '✓' : '✗'}
-              </div>
-              <div className="min-w-0">
-                <p className={`font-bold text-xl ${isCorrect ? 'text-violet-300' : 'text-red-400'}`}>
-                  {isCorrect ? 'Excellent!' : 'Incorrect'}
-                </p>
-                {!isCorrect && (
-                  <p className="text-sm text-gray-300 mt-0.5">
-                    Answer: <span className={`${fontCls} font-bold text-white`}>{currentQ.correctAnswer}</span>
-                  </p>
-                )}
-                {loadingExplanation && <p className="text-sm text-gray-400 italic mt-1">Getting explanation…</p>}
-                {explanation && <p className="text-sm text-gray-300 mt-1 leading-relaxed">{explanation}</p>}
-              </div>
-            </div>
-            <button
-              onClick={handleNext}
-              className={`flex-shrink-0 px-8 py-4 rounded-2xl font-bold text-white uppercase tracking-wide transition-colors ${
-                isCorrect ? 'bg-violet-600 hover:bg-violet-500' : 'bg-red-500 hover:bg-red-400'
-              }`}
-            >
-              Continue
-            </button>
-          </div>
-        </div>
+        <FeedbackSheet
+          correct={!!isCorrect}
+          answer={currentQ.correctAnswer}
+          lang={lang}
+          explanation={explanation}
+          loading={loadingExplanation}
+          unavailable={explainFailed}
+          onContinue={handleNext}
+        />
       )}
-    </main>
+    </div>
   )
 }

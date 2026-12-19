@@ -4,11 +4,10 @@ import { useEffect, useState } from 'react'
 import Link from 'next/link'
 import { getReviewQuestions } from '@/lib/progress/store'
 import { allQuestionsByLanguage } from '@/content/courses'
-import { targetFontClass } from '@/content/languages'
 import { checkAnswer } from '@/lib/quiz/engine'
-import { SpeakButton } from '@/components/ui/SpeakButton'
-import { MicButton } from '@/components/ui/MicButton'
-import { ThemeToggle } from '@/components/ui/ThemeToggle'
+import { AppNav } from '@/components/ui/AppNav'
+import { PageSkeleton } from '@/components/ui/bits'
+import { ChoiceGrid, FeedbackSheet, QuestionHeading, QuizSummary, QuizTopBar, TextAnswer } from '@/components/quiz/parts'
 import type { QuizQuestion } from '@/types'
 
 export default function ReviewPage() {
@@ -52,178 +51,106 @@ export default function ReviewPage() {
     }
   }
 
-  if (!loaded) return null
+  if (!loaded) {
+    return (
+      <div>
+        <AppNav />
+        <PageSkeleton />
+      </div>
+    )
+  }
 
   if (reviewItems.length === 0) {
     return (
-      <main className="min-h-screen bg-gray-950 text-white flex items-center justify-center px-6">
-        <div className="text-center max-w-md">
-          <div className="text-5xl mb-4">🎉</div>
-          <h1 className="text-2xl font-bold mb-2">Nothing to review yet</h1>
-          <p className="text-gray-400 mb-6 text-sm">
-            Questions you get wrong 2+ times will appear here. Complete some lessons first.
-          </p>
-          <Link href="/learn/ko" className="bg-violet-600 hover:bg-violet-500 text-white font-semibold px-6 py-3 rounded-xl transition-colors">
-            Go to lessons →
-          </Link>
-        </div>
-      </main>
+      <div>
+        <AppNav />
+        <main id="main" className="mx-auto flex min-h-[60vh] max-w-md items-center px-4 py-12">
+          <div className="card anim-rise w-full p-8 text-center">
+            <div className="mx-auto mb-4 flex h-16 w-16 items-center justify-center rounded-2xl border border-ok-line bg-ok-soft text-3xl" aria-hidden>🎉</div>
+            <h1 className="text-2xl font-bold">Nothing to review yet</h1>
+            <p className="mt-2 text-sm text-muted">Questions you get wrong two or more times collect here so you can practise them again. Complete a few lessons first.</p>
+            <div className="mt-6 flex flex-col gap-3 sm:flex-row sm:justify-center">
+              <Link href="/learn/ko" className="btn-primary">🇰🇷 Korean lessons</Link>
+              <Link href="/learn/pt" className="btn-secondary">🇧🇷 Portuguese lessons</Link>
+            </div>
+          </div>
+        </main>
+        <div className="h-16 md:hidden" aria-hidden />
+      </div>
     )
   }
 
   if (done) {
     return (
-      <main className="min-h-screen bg-gray-950 text-white flex items-center justify-center px-6">
-        <div className="text-center max-w-md">
-          <div className="text-5xl mb-4">{score === reviewItems.length ? '🎉' : '📖'}</div>
-          <h1 className="text-2xl font-bold mb-2">Review Complete</h1>
-          <p className="text-gray-400 mb-2">{score} / {reviewItems.length} correct</p>
-          <div className="text-4xl font-bold text-violet-400 mb-8">
-            {Math.round((score / reviewItems.length) * 100)}%
-          </div>
-          <div className="flex flex-col gap-3">
-            <Link href="/learn/ko" className="bg-violet-600 hover:bg-violet-500 text-white font-semibold px-6 py-3 rounded-xl transition-colors">
-              Back to lessons
-            </Link>
-            <Link href="/progress" className="border border-white/20 hover:border-white/40 text-gray-300 font-medium px-6 py-3 rounded-xl transition-colors">
-              View progress
-            </Link>
-          </div>
-        </div>
-      </main>
+      <div>
+        <QuizTopBar backHref="/progress" backLabel="Progress" title="Review queue" />
+        <QuizSummary score={score} total={reviewItems.length} title="Review complete" backHref="/learn/ko" backLabel="Back to lessons" secondary={{ href: '/progress', label: 'View progress' }} />
+      </div>
     )
   }
 
+  const lang = currentQ.languageCode
+  const choices = currentQ.type === 'multiple_choice' || currentQ.type === 'script_id'
+
   return (
-    <main className="min-h-screen bg-gray-950 text-white">
-      <nav className="flex items-center justify-between px-6 py-4 border-b border-white/10">
-        <Link href="/progress" className="text-gray-400 hover:text-white transition-colors text-sm">
-          ← Progress
-        </Link>
-        <span className="text-sm font-medium">Review Queue</span>
-        <div className="flex items-center gap-3">
-          <span className="text-sm text-gray-400">{index + 1} / {reviewItems.length}</span>
-          <ThemeToggle />
-        </div>
-      </nav>
-
-      <div className="max-w-2xl mx-auto px-6 py-12">
-        <div className="flex items-center gap-2 mb-8">
-          <div className="bg-amber-900/40 border border-amber-700/50 text-amber-400 text-xs px-3 py-1 rounded-full font-medium">
-            📋 Review Queue — questions you've missed 2+ times
-          </div>
+    <div data-lang={lang} className="min-h-screen">
+      <QuizTopBar
+        backHref="/progress"
+        backLabel="Progress"
+        title="Review queue"
+        position={index + 1}
+        total={reviewItems.length}
+        progress={((index + (isCorrect !== null ? 1 : 0)) / reviewItems.length) * 100}
+        tone="amber"
+      />
+      <main id="main" className="mx-auto max-w-2xl px-4 pb-72 pt-6 sm:px-6 sm:pt-8">
+        <div className="mb-6 flex justify-center">
+          <span className="chip border-warn-line bg-warn-soft px-3 py-1 text-warn">📋 Questions you&apos;ve missed 2+ times</span>
         </div>
 
-        {/* Progress bar */}
-        <div className="w-full bg-gray-800 rounded-full h-1.5 mb-10">
-          <div
-            className="bg-amber-500 h-1.5 rounded-full transition-all"
-            style={{ width: `${(index / reviewItems.length) * 100}%` }}
+        <QuestionHeading key={currentQ.id} topic={currentQ.grammarTopic} prompt={currentQ.prompt} audio={currentQ.audio} lang={lang} />
+
+        {choices && (
+          <ChoiceGrid
+            options={currentQ.options ?? []}
+            correct={currentQ.correctAnswer}
+            selected={selected}
+            onSelect={option => {
+              if (selected) return
+              setSelected(option)
+              submitAnswer(option)
+            }}
+            lang={lang}
+            wide
           />
-        </div>
-
-        <p className="text-xs text-gray-500 uppercase tracking-widest mb-4">{currentQ.grammarTopic}</p>
-        <div className="flex items-start gap-3 mb-8">
-          <h2 className={`text-xl font-bold ${targetFontClass(currentQ.languageCode)} flex-1`}>{currentQ.prompt}</h2>
-          {(currentQ.audio ?? currentQ.prompt) !== '' && <SpeakButton text={currentQ.audio ?? currentQ.prompt} lang={currentQ.languageCode} size="sm" />}
-        </div>
-
-        {/* Multiple choice */}
-        {currentQ.type === 'multiple_choice' && (
-          <div className="grid gap-3 mb-6">
-            {currentQ.options?.map(option => {
-              let style = 'bg-gray-900 border border-white/10 hover:border-violet-500/50 hover:bg-gray-800 cursor-pointer'
-              if (selected !== null) {
-                if (option === currentQ.correctAnswer) style = 'bg-green-900/40 border border-green-500'
-                else if (option === selected) style = 'bg-red-900/40 border border-red-500'
-                else style = 'bg-gray-900 border border-white/10 opacity-40'
-              }
-              return (
-                <button
-                  key={option}
-                  onClick={() => {
-                    if (selected) return
-                    setSelected(option)
-                    submitAnswer(option)
-                  }}
-                  className={`${style} rounded-xl px-5 py-4 text-left font-medium ${targetFontClass(currentQ.languageCode)} transition-all`}
-                >
-                  {option}
-                </button>
-              )
-            })}
-          </div>
         )}
 
-        {/* Fill in blank / sentence reorder */}
         {(currentQ.type === 'fill_blank' || currentQ.type === 'sentence_reorder') && (
-          <div className="mb-6">
-            <div className="flex gap-3">
-              <input
-                type="text"
-                value={fillInput}
-                onChange={e => setFillInput(e.target.value)}
-                onKeyDown={e => e.key === 'Enter' && submitAnswer(fillInput)}
-                disabled={isCorrect !== null}
-                placeholder="Type your answer..."
-                className={`flex-1 bg-gray-900 border border-white/10 rounded-xl px-4 py-3 text-white ${targetFontClass(currentQ.languageCode)} focus:outline-none focus:border-violet-500 disabled:opacity-60`}
-              />
-              <MicButton lang={currentQ.languageCode} onResult={text => setFillInput(text)} disabled={isCorrect !== null} />
-              <button
-                onClick={() => submitAnswer(fillInput)}
-                disabled={isCorrect !== null || !fillInput.trim()}
-                className="bg-violet-600 hover:bg-violet-500 disabled:opacity-40 text-white font-semibold px-5 py-3 rounded-xl transition-colors"
-              >
-                Check
-              </button>
-            </div>
-          </div>
+          <TextAnswer
+            key={currentQ.id}
+            value={fillInput}
+            onChange={setFillInput}
+            onSubmit={() => submitAnswer(fillInput)}
+            disabled={isCorrect !== null}
+            placeholder="Type your answer…"
+            lang={lang}
+            label="Your answer"
+          />
         )}
+      </main>
 
-        {/* Script ID (same as multiple choice) */}
-        {currentQ.type === 'script_id' && (
-          <div className="grid gap-3 mb-6">
-            {currentQ.options?.map(option => {
-              let style = 'bg-gray-900 border border-white/10 hover:border-violet-500/50 hover:bg-gray-800 cursor-pointer'
-              if (selected !== null) {
-                if (option === currentQ.correctAnswer) style = 'bg-green-900/40 border border-green-500'
-                else if (option === selected) style = 'bg-red-900/40 border border-red-500'
-                else style = 'bg-gray-900 border border-white/10 opacity-40'
-              }
-              return (
-                <button key={option} onClick={() => { if (!selected) { setSelected(option); submitAnswer(option) } }}
-                  className={`${style} rounded-xl px-5 py-4 text-left font-medium transition-all`}>
-                  {option}
-                </button>
-              )
-            })}
-          </div>
-        )}
-
-        {/* Feedback */}
-        {isCorrect !== null && (
-          <div className={`rounded-xl p-5 mb-6 ${isCorrect ? 'bg-green-900/30 border border-green-700' : 'bg-red-900/30 border border-red-700'}`}>
-            <p className="font-semibold mb-1">{isCorrect ? '✓ Correct!' : '✗ Not quite'}</p>
-            {!isCorrect && (
-              <div className="flex items-center gap-2">
-                <p className="text-sm text-gray-300">
-                  Correct: <span className={`${targetFontClass(currentQ.languageCode)} font-bold text-white`}>{currentQ.correctAnswer}</span>
-                </p>
-                <SpeakButton text={currentQ.correctAnswer} lang={currentQ.languageCode} size="sm" />
-              </div>
-            )}
-          </div>
-        )}
-
-        {isCorrect !== null && (
-          <button
-            onClick={handleNext}
-            className="w-full bg-violet-600 hover:bg-violet-500 text-white font-semibold py-4 rounded-xl transition-colors"
-          >
-            {index + 1 >= reviewItems.length ? 'See results' : 'Next →'}
-          </button>
-        )}
-      </div>
-    </main>
+      {isCorrect !== null && (
+        <FeedbackSheet
+          correct={isCorrect}
+          answer={currentQ.correctAnswer}
+          lang={lang}
+          explanation={null}
+          loading={false}
+          unavailable={false}
+          onContinue={handleNext}
+          continueLabel={index + 1 >= reviewItems.length ? 'See results' : 'Next'}
+        />
+      )}
+    </div>
   )
 }
