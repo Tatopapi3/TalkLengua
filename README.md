@@ -49,8 +49,8 @@ Russian, Spanish, English, French and German are registered in `content/language
 
 | Language | Status |
 | --- | --- |
-| Korean | Course live: Hangul, 5 grammar units, 5 quests, AI conversation |
-| Portuguese (pt-BR) | Course live: 4 sound modules, 10 grammar units, 7 quests, AI conversation |
+| Korean | Course live: 3 Hangul modules, 13 grammar units (A1–A2), 8 quests, AI conversation |
+| Portuguese (pt-BR) | Course live: 4 sound modules, 10 grammar units (A1), 7 quests, AI conversation |
 | Russian, Spanish, English, French, German | Registered placeholders, "Coming later" |
 
 ## Screenshots
