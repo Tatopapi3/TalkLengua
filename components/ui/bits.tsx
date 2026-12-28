@@ -26,7 +26,7 @@ export function ProgressRing({ value, size = 56, stroke = 6, label, children, to
 export function ProgressBar({ value, label, className = '', tone }: { value: number; label?: string; className?: string; tone?: 'amber' }) {
   const pct = Math.max(0, Math.min(100, value))
   return (
-    <div className={`h-2 overflow-hidden rounded-full bg-surface-2 ${className}`} role="progressbar" aria-valuenow={Math.round(pct)} aria-valuemin={0} aria-valuemax={100} aria-label={label ?? 'Progress'}>
+    <div className={`h-2 overflow-hidden rounded-full bg-line-strong ${className}`} role="progressbar" aria-valuenow={Math.round(pct)} aria-valuemin={0} aria-valuemax={100} aria-label={label ?? 'Progress'}>
       <div
         className="h-full rounded-full transition-[width] duration-500"
         style={{ width: `${pct}%`, backgroundImage: tone === 'amber' ? 'linear-gradient(90deg, var(--warn), var(--warn))' : 'linear-gradient(90deg, var(--accent), var(--accent-2))' }}

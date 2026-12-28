@@ -127,7 +127,7 @@ export default function ReviewPage() {
 
         {(currentQ.type === 'fill_blank' || currentQ.type === 'sentence_reorder') && (
           <TextAnswer
-            key={currentQ.id}
+            key={`${currentQ.id}-answer`}
             value={fillInput}
             onChange={setFillInput}
             onSubmit={() => submitAnswer(fillInput)}

@@ -1,7 +1,6 @@
 'use client'
 
 import { notFound } from 'next/navigation'
-import Link from 'next/link'
 import { useState } from 'react'
 import { getCourse } from '@/content/courses'
 import { targetFontClass } from '@/content/languages'

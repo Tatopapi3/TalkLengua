@@ -1,7 +1,6 @@
 'use client'
 
 import { notFound } from 'next/navigation'
-import Link from 'next/link'
 import { useState, use } from 'react'
 import { getCourse } from '@/content/courses'
 import { targetFontClass } from '@/content/languages'
@@ -195,7 +194,7 @@ export default function UnitPage({ params }: { params: Promise<{ lang: string; u
 
           {(currentQ.type === 'fill_blank' || currentQ.type === 'sentence_reorder') && (
             <TextAnswer
-              key={currentQ.id}
+              key={`${currentQ.id}-answer`}
               value={fillInput}
               onChange={setFillInput}
               onSubmit={handleFillSubmit}

@@ -164,7 +164,7 @@ export default function CourseView(p: Props) {
                   </span>
                   <span className="min-w-0 flex-1">
                     <span className="block font-semibold leading-snug">{u.title}</span>
-                    <span lang={langTag} className="block truncate text-sm text-muted">{u.subtitle}</span>
+                    <span lang={langTag} className="line-clamp-2 block text-sm text-muted">{u.subtitle}</span>
                   </span>
                   <span className="hidden shrink-0 text-xs font-medium text-subtle sm:block">{u.questions} questions</span>
                   <span className="text-accent opacity-0 transition group-hover:translate-x-1 group-hover:opacity-100" aria-hidden>→</span>

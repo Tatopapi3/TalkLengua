@@ -20,7 +20,7 @@ export function QuizTopBar({ backHref, backLabel = 'Back', title, position, tota
           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d="m15 18-6-6 6-6" /></svg>
           {backLabel}
         </Link>
-        <p className="min-w-0 truncate text-sm font-semibold">{title}</p>
+        {position !== undefined ? <h1 className="min-w-0 truncate text-sm font-semibold">{title}</h1> : <p className="min-w-0 truncate text-sm font-semibold">{title}</p>}
         <div className="flex items-center gap-2">
           {position !== undefined && total !== undefined && <span className="text-sm font-medium tabular-nums text-muted" aria-label={`Question ${position} of ${total}`}>{position}/{total}</span>}
           <ThemeToggle />
@@ -86,8 +86,10 @@ export function ChoiceGrid({ options, correct, selected, onSelect, lang, wide }:
   }, [answered, options, onSelect])
 
   const oneCol = wide ?? options.some(o => o.length > 16)
+  // multi-word answers (whole Korean sentences) need the width on phones, so they stack one per row there
+  const stackOnPhone = !oneCol && options.some(o => /\s/.test(o.trim()) && o.length > 6)
   return (
-    <div className={`grid gap-3 ${oneCol ? 'grid-cols-1' : 'grid-cols-2'}`} role="group" aria-label="Answer choices">
+    <div className={`grid gap-3 ${oneCol ? 'grid-cols-1' : stackOnPhone ? 'grid-cols-1 sm:grid-cols-2' : 'grid-cols-2'}`} role="group" aria-label="Answer choices">
       {options.map((option, i) => {
         const isRight = answered && option === correct
         const isWrongPick = answered && option === selected && option !== correct
@@ -113,7 +115,7 @@ export function ChoiceGrid({ options, correct, selected, onSelect, lang, wide }:
               {isRight ? '✓' : isWrongPick ? '✕' : LETTERS[i]}
             </span>
             <span className={`${fontCls} flex-1 text-center text-lg font-semibold ${option.length > 18 ? '!text-base' : ''}`}>{option}</span>
-            <span className="w-7 shrink-0" aria-hidden />
+            <span className="hidden w-7 shrink-0 sm:block" aria-hidden />
             <span className="sr-only">{isRight ? '(correct answer)' : isWrongPick ? '(your answer, incorrect)' : ''}</span>
           </button>
         )
@@ -160,7 +162,12 @@ export function FeedbackSheet({ correct, answer, lang, explanation, loading, una
   correct: boolean; answer: string; lang: string; explanation: string | null; loading: boolean; unavailable: boolean; onContinue: () => void; continueLabel?: string
 }) {
   const btn = useRef<HTMLButtonElement>(null)
-  useEffect(() => { btn.current?.focus() }, [])
+  // Move focus to Continue, but not during the keystroke that submitted the answer: pressing Enter in the answer box
+  // would otherwise "press" the freshly focused Continue button and skip the feedback.
+  useEffect(() => {
+    const t = setTimeout(() => btn.current?.focus(), 200)
+    return () => clearTimeout(t)
+  }, [])
   const fontCls = lang === 'ko' ? 'font-korean' : ''
   return (
     <div

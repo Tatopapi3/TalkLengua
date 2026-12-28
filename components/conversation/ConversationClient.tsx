@@ -1,7 +1,6 @@
 'use client'
 
 import { useState, useRef, useEffect } from 'react'
-import Link from 'next/link'
 import { SpeakButton } from '@/components/ui/SpeakButton'
 import { MicButton } from '@/components/ui/MicButton'
 import { ThemeToggle } from '@/components/ui/ThemeToggle'
@@ -286,7 +285,7 @@ export default function ConversationClient({ initialLang }: { initialLang: Lang 
             </div>
           </div>
           <div className="flex items-center gap-2">
-            <button onClick={handleReset} className="btn-ghost min-h-10 px-3 py-2 text-xs">← New<span className="hidden sm:inline">&nbsp;conversation</span></button>
+            <button onClick={handleReset} className="btn-ghost min-h-10 whitespace-nowrap px-3 py-2 text-xs"><span>← New<span className="hidden sm:inline"> conversation</span></span></button>
             <ThemeToggle />
           </div>
         </div>
@@ -377,7 +376,7 @@ export default function ConversationClient({ initialLang }: { initialLang: Lang 
       </main>
 
       {/* Input bar */}
-      <div className="shrink-0 border-t border-line bg-bg/90 px-4 pt-3 backdrop-blur-xl" style={{ paddingBottom: 'max(0.75rem, env(safe-area-inset-bottom))' }}>
+      <form aria-label="Send a message" onSubmit={e => { e.preventDefault(); sendMessage(input) }} className="shrink-0 border-t border-line bg-bg/90 px-4 pt-3 backdrop-blur-xl" style={{ paddingBottom: 'max(0.75rem, env(safe-area-inset-bottom))' }}>
         <div className="mx-auto flex max-w-2xl items-end gap-3">
           <MicButton lang={lang} onResult={text => setInput(text)} disabled={loading} />
           <label className="sr-only" htmlFor="chat-input">Your message</label>
@@ -397,13 +396,13 @@ export default function ConversationClient({ initialLang }: { initialLang: Lang 
             lang={langTag}
             className={`${cfg.fontCls} min-h-12 flex-1 resize-none rounded-2xl border-2 border-line-strong bg-sunken px-4 py-3 text-fg placeholder:text-subtle focus:border-accent focus:outline-none disabled:opacity-60`}
           />
-          <button onClick={() => sendMessage(input)} disabled={loading || !input.trim()} className="btn-primary h-12 shrink-0 px-5" aria-label="Send message">
+          <button type="submit" disabled={loading || !input.trim()} className="btn-primary h-12 shrink-0 px-5" aria-label="Send message">
             <span className="hidden sm:inline">Send</span>
             <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d="M22 2 11 13M22 2l-7 20-4-9-9-4z" /></svg>
           </button>
         </div>
         <p className="mt-2 hidden text-center text-xs text-subtle sm:block">Enter to send · Shift+Enter for a new line · use the mic to speak</p>
-      </div>
+      </form>
     </div>
   )
 }

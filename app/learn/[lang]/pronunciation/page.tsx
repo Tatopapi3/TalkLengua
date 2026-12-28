@@ -65,7 +65,7 @@ function QuestCard({
         <div className="flex items-start gap-3.5">
           <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl border border-line bg-surface-2 text-2xl" aria-hidden>{quest.emoji}</span>
           <div className="min-w-0 flex-1">
-            <h3 className="font-bold leading-snug">{quest.title}</h3>
+            <h2 className="font-bold leading-snug">{quest.title}</h2>
             <p className="mt-0.5 text-sm text-muted">{quest.description}</p>
           </div>
           {completed && <span className="chip border-ok-line bg-ok-soft text-ok">✓ Done</span>}
@@ -188,10 +188,10 @@ function ActiveQuest({
     <div className="mx-auto max-w-lg">
       {/* header */}
       <div className="mb-3 flex items-center justify-between">
-        <div className="flex items-center gap-2 text-sm font-medium text-muted">
+        <h1 className="flex items-center gap-2 text-sm font-medium text-muted">
           <span aria-hidden>{quest.emoji}</span>
           <span>{quest.title}</span>
-        </div>
+        </h1>
         <span className="text-xs font-semibold tabular-nums text-subtle" aria-label={`Word ${idx + 1} of ${total}`}>{idx + 1} / {total}</span>
       </div>
       <ProgressBar value={(idx / total) * 100} label="Quest progress" className="mb-6" />
@@ -212,11 +212,11 @@ function ActiveQuest({
       {/* word card */}
       <section
         aria-label="Word to say"
-        className={`card relative overflow-hidden p-7 text-center transition ${
+        className={`card relative overflow-hidden p-5 text-center transition sm:p-7 ${
           result === 'correct' ? 'border-ok bg-ok-soft' : result === 'wrong' ? 'border-bad bg-bad-soft' : ''
         }`}
       >
-        <p lang={langTag} className={`${word.target.length <= 5 ? 'text-8xl' : word.target.length <= 9 ? 'text-6xl' : 'text-4xl'} ${fontCls} font-bold leading-tight`}>{word.target}</p>
+        <p lang={langTag} className={`${word.target.length <= 5 ? 'text-7xl sm:text-8xl' : word.target.length <= 9 ? 'text-5xl sm:text-6xl' : 'text-3xl sm:text-4xl'} ${fontCls} font-bold leading-tight`}>{word.target}</p>
         <p className={`mt-3 text-base text-muted ${lang === 'ko' ? '' : 'font-mono'}`}>{word.respelling}</p>
         <p className="text-sm text-subtle">{word.english}</p>
         {word.tip && (
@@ -236,7 +236,7 @@ function ActiveQuest({
 
       {/* recording + result */}
       <section aria-label="Your attempt" className="mt-6">
-        <div aria-live="polite" className="min-h-[8.5rem]">
+        <div aria-live="polite" className="min-h-[6.5rem] sm:min-h-[8.5rem]">
           {(result === 'idle' || (result === 'listening' && isListening)) && (
             <div className="text-center">
               <Waveform live={isListening} />
@@ -287,7 +287,7 @@ function ActiveQuest({
         </div>
 
         {/* actions */}
-        <div className="mt-5 flex flex-wrap items-center justify-center gap-3">
+        <div className="sticky bottom-[4.75rem] z-10 -mx-4 mt-4 flex flex-wrap items-center justify-center gap-3 bg-gradient-to-t from-bg via-bg/90 to-transparent px-4 pb-2 pt-4 md:static md:mx-0 md:mt-5 md:bg-none md:p-0">
           {(result === 'idle' || result === 'listening') && (
             !isListening ? (
               <button onClick={handleListen} disabled={grading || !supported} className="btn-primary h-16 min-w-44 rounded-full px-8 text-base">
@@ -295,7 +295,7 @@ function ActiveQuest({
                 Speak
               </button>
             ) : (
-              <button onClick={stopListening} className="mic-live inline-flex h-16 min-w-44 items-center justify-center gap-2 rounded-full bg-red-600 px-8 text-base font-semibold text-white transition hover:bg-red-500">
+              <button onClick={stopListening} className="mic-live inline-flex h-16 min-w-44 items-center justify-center gap-2 rounded-full bg-red-700 px-8 text-base font-semibold text-white transition hover:bg-red-800">
                 <span className="block h-4 w-4 rounded-sm bg-white" aria-hidden /> Stop &amp; grade
               </button>
             )
@@ -340,7 +340,7 @@ function QuestResults({
           <span className="text-2xl font-bold tabular-nums">{score}/{total}</span>
         </ProgressRing>
       </div>
-      <h2 className="text-2xl font-bold">{passed ? 'Quest complete!' : 'Keep practicing!'}</h2>
+      <h1 className="text-2xl font-bold">{passed ? 'Quest complete!' : 'Keep practicing!'}</h1>
       <p className="mt-1 text-sm text-muted">{quest.title} · {pct}% correct</p>
       {passed && <p className="mt-3 font-semibold text-accent">+{quest.xp} XP earned</p>}
       <div className="mt-7 flex justify-center gap-3">

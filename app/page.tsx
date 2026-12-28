@@ -83,20 +83,20 @@ export default function HomePage() {
       <AppNav />
       <main id="main">
         {/* Hero */}
-        <section className="mx-auto grid max-w-5xl items-center gap-12 px-4 pb-16 pt-12 sm:px-6 sm:pt-20 lg:grid-cols-[1.1fr_0.9fr]">
+        <section className="mx-auto grid max-w-5xl items-center gap-12 px-4 pb-16 pt-12 sm:px-6 sm:pt-20 lg:grid-cols-[1.2fr_0.8fr]">
           <div className="anim-rise">
             <p className="chip border-line-strong bg-surface text-muted"><span className="h-1.5 w-1.5 rounded-full bg-ok" aria-hidden /> AI-powered language learning</p>
-            <h1 className="mt-5 text-5xl font-bold leading-[1.05] tracking-tight sm:text-6xl">
+            <h1 className="mt-5 text-4xl font-bold leading-[1.08] tracking-tight sm:text-5xl lg:text-[3.4rem]">
               Speak Korean.<br />
-              <span className="gradient-text">Speak Portuguese.</span>
+              <span className="gradient-text whitespace-nowrap">Speak Portuguese.</span>
             </h1>
             <p className="mt-5 max-w-xl text-lg leading-relaxed text-muted">
               Practise real conversations with an AI tutor, train your pronunciation with instant feedback, and learn the sounds and grammar from scratch, all in one place.
             </p>
             <div className="mt-8 flex flex-wrap gap-3">
-              <Link href="/conversation" className="btn-primary px-7 py-3.5 text-base">Start a conversation →</Link>
-              <Link href="/learn/ko" data-lang="ko" className="btn-secondary px-6 py-3.5 text-base"><span aria-hidden>🇰🇷</span> Learn Korean</Link>
-              <Link href="/learn/pt" data-lang="pt" className="btn-secondary px-6 py-3.5 text-base"><span aria-hidden>🇧🇷</span> Learn Portuguese</Link>
+              <Link href="/conversation" className="btn-primary px-5 py-3.5">Start a conversation →</Link>
+              <Link href="/learn/ko" data-lang="ko" className="btn-secondary px-4 py-3.5"><span aria-hidden>🇰🇷</span> Learn Korean</Link>
+              <Link href="/learn/pt" data-lang="pt" className="btn-secondary px-4 py-3.5"><span aria-hidden>🇧🇷</span> Learn Portuguese</Link>
             </div>
           </div>
 
@@ -173,8 +173,8 @@ export default function HomePage() {
         </section>
 
         {/* Scenarios */}
-        <section className="border-y border-line bg-surface/50 px-4 py-12 sm:px-6" aria-labelledby="scen-h">
-          <div className="mx-auto max-w-5xl">
+        <section className="border-y border-line bg-surface/50" aria-labelledby="scen-h">
+          <div className="mx-auto max-w-5xl px-4 py-12 sm:px-6">
             <h2 id="scen-h" className="eyebrow mb-6 text-center">Practise real-life scenarios</h2>
             <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3 md:grid-cols-6">
               {SCENARIOS.map(s => (
@@ -182,7 +182,8 @@ export default function HomePage() {
                   <Link href="/conversation" className="card-interactive flex h-full flex-col items-center gap-1 p-4 text-center">
                     <span className="text-3xl" aria-hidden>{s.emoji}</span>
                     <span className="text-sm font-semibold leading-tight">{s.label}</span>
-                    <span className="text-xs text-subtle"><span lang="ko" className="font-korean">{s.ko}</span> · <span lang="pt-BR">{s.pt}</span></span>
+                    <span lang="ko" className="font-korean text-xs text-subtle">{s.ko}</span>
+                    <span lang="pt-BR" className="whitespace-nowrap text-xs text-subtle">{s.pt}</span>
                   </Link>
                 </li>
               ))}

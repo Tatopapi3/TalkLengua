@@ -27,7 +27,7 @@ export function MicButton({ lang = 'ko', onResult, disabled = false }: Props) {
         aria-pressed={isListening}
         title={isListening ? 'Stop recording' : 'Speak your answer'}
         className={`flex h-12 w-12 items-center justify-center rounded-full border transition disabled:cursor-not-allowed disabled:opacity-45 ${
-          isListening ? 'mic-live border-transparent bg-red-600 text-white' : 'border-line-strong bg-surface-2 text-muted hover:border-accent-line hover:text-accent'
+          isListening ? 'mic-live border-transparent bg-red-700 text-white' : 'border-line-strong bg-surface-2 text-muted hover:border-accent-line hover:text-accent'
         }`}
       >
         {isListening ? (
