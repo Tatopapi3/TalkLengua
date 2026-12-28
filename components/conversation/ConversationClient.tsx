@@ -1,16 +1,20 @@
 'use client'
 
 import { useState, useRef, useEffect } from 'react'
-import Link from 'next/link'
 import { SpeakButton } from '@/components/ui/SpeakButton'
 import { MicButton } from '@/components/ui/MicButton'
 import { ThemeToggle } from '@/components/ui/ThemeToggle'
+import { AppNav, TabBarSpacer } from '@/components/ui/AppNav'
+import { AiNotice, FlagTile } from '@/components/ui/bits'
+import { diffSentence, type Seg } from '@/lib/diff'
 import type { GrammarCorrection, ConversationScenario, Formality } from '@/types'
 
 interface Message {
   role: 'user' | 'assistant'
   content: string
   corrections?: GrammarCorrection[]
+  /** The AI call failed: show a notice with a retry instead of a chat bubble. */
+  failed?: boolean
 }
 
 type Lang = 'ko' | 'pt'
@@ -89,11 +93,33 @@ const CONFIG: Record<Lang, LangConfig> = {
   },
 }
 
+function Diff({ words, kind }: { words: Seg[][]; kind: 'removed' | 'added' }) {
+  return (
+    <>
+      {words.map((w, i) => (
+        <span key={i}>
+          {i > 0 && ' '}
+          {w.map((seg, k) =>
+            seg.changed ? (
+              <mark key={k} className={`rounded px-0.5 ${kind === 'removed' ? 'bg-bad-soft text-bad line-through decoration-2' : 'bg-ok-soft font-bold text-ok'}`}>{seg.text}</mark>
+            ) : (
+              <span key={k}>{seg.text}</span>
+            ),
+          )}
+        </span>
+      ))}
+    </>
+  )
+}
+
 export default function ConversationClient({ initialLang }: { initialLang: Lang }) {
-  const [lang, setLang] = useState<Lang>(initialLang)
+  // The language comes from the URL (the nav's language switch remounts this component), so it never changes in place.
+  const lang: Lang = initialLang
   const cfg = CONFIG[lang]
+  const langTag = lang === 'ko' ? 'ko' : 'pt-BR'
   const SCENARIOS = SCENARIO_BASE.map(s => ({ ...s, description: cfg.scenarioDesc[s.id] }))
   const FORMALITY_OPTIONS = cfg.formality
+
   const [scenario, setScenario] = useState<ConversationScenario | null>(null)
   const [formality, setFormality] = useState<Formality>('polite')
   const [started, setStarted] = useState(false)
@@ -107,10 +133,11 @@ export default function ConversationClient({ initialLang }: { initialLang: Lang 
     bottomRef.current?.scrollIntoView({ behavior: 'smooth' })
   }, [messages, loading])
 
-  async function sendMessage(text: string) {
+  async function sendMessage(text: string, base: Message[] = messages) {
     if (!text.trim() || loading || !scenario) return
+
     const userMsg: Message = { role: 'user', content: text.trim() }
-    const updatedHistory = [...messages, userMsg]
+    const updatedHistory = [...base, userMsg]
     setMessages(updatedHistory)
     setInput('')
     setLoading(true)
@@ -124,7 +151,7 @@ export default function ConversationClient({ initialLang }: { initialLang: Lang 
           scenario,
           formality,
           cefrLevel: 'A1',
-          history: messages.map(m => ({ role: m.role, content: m.content })),
+          history: base.filter(m => !m.failed).map(m => ({ role: m.role, content: m.content })),
           userMessage: text.trim(),
         }),
       })
@@ -135,15 +162,26 @@ export default function ConversationClient({ initialLang }: { initialLang: Lang 
         content: data.response,
         corrections: data.corrections ?? [],
       }])
+      // open the corrections for the newest reply so they are seen, not hidden behind a click
+      setExpandedCorrections((data.corrections ?? []).length > 0 ? updatedHistory.length : null)
     } catch {
       setMessages([...updatedHistory, {
         role: 'assistant',
         content: cfg.error,
         corrections: [],
+        failed: true,
       }])
     } finally {
       setLoading(false)
     }
+  }
+
+  function retryLast() {
+    const lastUser = [...messages].reverse().find(m => m.role === 'user')
+    if (!lastUser) return
+    const base = messages.slice(0, messages.lastIndexOf(lastUser))
+    setMessages(base)
+    void sendMessage(lastUser.content, base)
   }
 
   function handleStart() {
@@ -162,95 +200,71 @@ export default function ConversationClient({ initialLang }: { initialLang: Lang 
   // ── Setup screen ──────────────────────────────────────────────────────────
   if (!started) {
     return (
-      <main className="min-h-screen bg-gray-950 text-white">
-        <nav className="flex items-center justify-between px-6 py-4 border-b border-white/10">
-          <Link href="/" className="flex items-center gap-2">
-            <span className="text-2xl">💬</span>
-            <span className="text-xl font-bold tracking-tight">TalkLengua</span>
-          </Link>
-          <div className="flex items-center gap-3">
-            <Link href={cfg.learnHref} className="text-sm text-gray-400 hover:text-white transition-colors">
-              ← Back to lessons
-            </Link>
-            <ThemeToggle />
-          </div>
-        </nav>
-
-        <div className="max-w-3xl mx-auto px-6 py-12">
-          <div className="mb-10">
-            <div className="inline-flex items-center gap-2 bg-violet-900/40 border border-violet-700/50 rounded-full px-3 py-1 text-xs text-violet-300 mb-4">
-              🤖 Powered by Claude AI
-            </div>
-            <h1 className="text-3xl font-bold mb-2">AI Conversation Partner</h1>
-            <p className="text-gray-400">{cfg.intro}</p>
-            <div className="mt-5 inline-flex rounded-full bg-white/5 border border-white/10 p-1 text-sm" role="tablist" aria-label="Language">
-              {(['ko', 'pt'] as Lang[]).map(l => (
-                <button
-                  key={l}
-                  role="tab"
-                  aria-selected={lang === l}
-                  onClick={() => { if (l !== lang) { setLang(l); setFormality('polite') } }}
-                  className={`px-4 py-1.5 rounded-full font-semibold transition-colors ${lang === l ? 'bg-violet-600 text-white' : 'text-gray-400 hover:text-white'}`}
-                >
-                  {CONFIG[l].flag} {CONFIG[l].name}
-                </button>
-              ))}
+      <div data-lang={lang} className="min-h-screen">
+        <AppNav lang={lang} />
+        <main id="main" className="mx-auto max-w-3xl px-4 pb-28 pt-8 sm:px-6 sm:pt-12">
+          <div className="mb-10 flex items-start gap-4">
+            <FlagTile code={lang} flag={cfg.flag} size="lg" />
+            <div className="min-w-0">
+              <span className="chip border-accent-line bg-accent-soft text-accent">✨ Powered by Claude</span>
+              <h1 className="mt-2 text-3xl font-bold sm:text-4xl">AI Conversation Partner</h1>
+              <p className="mt-2 max-w-xl text-muted">{cfg.intro}</p>
             </div>
           </div>
 
           {/* Scenario picker */}
-          <div className="mb-8">
-            <h2 className="text-sm font-semibold text-gray-400 uppercase tracking-widest mb-4">Choose a scenario</h2>
-            <div className="grid sm:grid-cols-2 gap-3">
+          <section className="mb-9" aria-labelledby="scen-h">
+            <h2 id="scen-h" className="eyebrow mb-4">1 · Choose a scenario</h2>
+            <div className="grid gap-3 sm:grid-cols-2" role="radiogroup" aria-labelledby="scen-h">
               {SCENARIOS.map(s => (
                 <button
                   key={s.id}
+                  role="radio"
+                  aria-checked={scenario === s.id}
                   onClick={() => setScenario(s.id)}
-                  className={`text-left rounded-2xl p-5 border transition-all ${
-                    scenario === s.id
-                      ? 'bg-violet-900/40 border-violet-500'
-                      : 'bg-gray-900 border-white/10 hover:border-white/30'
-                  }`}
+                  className={`flex items-start gap-4 rounded-2xl border-2 p-4 text-left transition ${scenario === s.id ? 'border-accent bg-accent-soft shadow-pop' : 'border-line bg-surface shadow-card hover:border-accent-line'}`}
                 >
-                  <div className="text-2xl mb-2">{s.emoji}</div>
-                  <div className="font-semibold text-white mb-1">{s.label}</div>
-                  <div className="text-xs text-gray-400">{s.description}</div>
+                  <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl border border-line bg-surface-2 text-2xl" aria-hidden>{s.emoji}</span>
+                  <span className="min-w-0 flex-1">
+                    <span className="block font-semibold">{s.label}</span>
+                    <span lang={langTag} className="mt-0.5 block text-sm leading-snug text-muted">{s.description}</span>
+                  </span>
+                  <span className={`mt-1 flex h-5 w-5 shrink-0 items-center justify-center rounded-full border-2 text-[11px] font-bold text-white ${scenario === s.id ? 'border-accent bg-accent-solid' : 'border-line-strong'}`} aria-hidden>{scenario === s.id ? '✓' : ''}</span>
                 </button>
               ))}
             </div>
-          </div>
+          </section>
 
           {/* Formality picker */}
-          <div className="mb-10">
-            <h2 className="text-sm font-semibold text-gray-400 uppercase tracking-widest mb-4">{cfg.levelTitle}</h2>
-            <div className="grid grid-cols-3 gap-3">
+          <section className="mb-10" aria-labelledby="form-h">
+            <h2 id="form-h" className="eyebrow mb-4">2 · {cfg.levelTitle}</h2>
+            <div className="grid gap-3 sm:grid-cols-3" role="radiogroup" aria-labelledby="form-h">
               {FORMALITY_OPTIONS.map(f => (
                 <button
                   key={f.id}
+                  role="radio"
+                  aria-checked={formality === f.id}
                   onClick={() => setFormality(f.id)}
-                  className={`text-left rounded-2xl p-4 border transition-all ${
-                    formality === f.id
-                      ? 'bg-violet-900/40 border-violet-500'
-                      : 'bg-gray-900 border-white/10 hover:border-white/30'
-                  }`}
+                  className={`rounded-2xl border-2 p-4 text-left transition ${formality === f.id ? 'border-accent bg-accent-soft shadow-pop' : 'border-line bg-surface shadow-card hover:border-accent-line'}`}
                 >
-                  <div className={`${cfg.fontCls} font-bold text-lg text-white mb-1`}>{f.native}</div>
-                  <div className="font-semibold text-sm text-gray-300 mb-1">{f.label}</div>
-                  <div className="text-xs text-gray-500">{f.description}</div>
+                  <span lang={langTag} className={`${cfg.fontCls} block text-xl font-bold`}>{f.native}</span>
+                  <span className="mt-0.5 block text-sm font-semibold text-muted">{f.label}</span>
+                  <span className="mt-1 block text-xs leading-snug text-subtle">{f.description}</span>
                 </button>
               ))}
             </div>
-          </div>
+          </section>
 
-          <button
-            onClick={handleStart}
-            disabled={!scenario}
-            className="w-full bg-violet-600 hover:bg-violet-500 disabled:opacity-40 disabled:cursor-not-allowed text-white font-semibold py-4 rounded-xl transition-colors text-lg"
-          >
-            {scenario ? `Start conversation →` : 'Select a scenario to begin'}
-          </button>
-        </div>
-      </main>
+          <div className="fixed inset-x-0 bottom-16 z-20 border-t border-line bg-bg/90 px-4 py-3 backdrop-blur-xl md:static md:z-auto md:border-0 md:bg-transparent md:p-0 md:backdrop-blur-none">
+            <div className="mx-auto max-w-3xl">
+              <button onClick={handleStart} disabled={!scenario} className="btn-primary w-full py-4 text-base">
+                {scenario ? 'Start conversation →' : 'Select a scenario to begin'}
+              </button>
+            </div>
+          </div>
+        </main>
+        <TabBarSpacer />
+      </div>
     )
   }
 
@@ -259,106 +273,115 @@ export default function ConversationClient({ initialLang }: { initialLang: Lang 
   const selectedFormality = FORMALITY_OPTIONS.find(f => f.id === formality)!
 
   return (
-    <main className="min-h-screen bg-gray-950 text-white flex flex-col">
-      {/* Nav */}
-      <nav className="flex items-center justify-between px-6 py-4 border-b border-white/10 flex-shrink-0">
-        <div className="flex items-center gap-3">
-          <span className="text-xl">{selectedScenario.emoji}</span>
-          <div>
-            <div className="font-semibold text-sm">{selectedScenario.label}</div>
-            <div className="text-xs text-gray-500">
-              <span className={cfg.fontCls}>{selectedFormality.native}</span> · {selectedFormality.label}
+    <div data-lang={lang} className="flex h-dvh flex-col">
+      {/* Header */}
+      <header className="z-30 shrink-0 border-b border-line bg-bg/85 backdrop-blur-xl">
+        <div className="mx-auto flex h-16 max-w-2xl items-center justify-between gap-3 px-4">
+          <div className="flex min-w-0 items-center gap-3">
+            <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-accent-line bg-accent-soft text-xl" aria-hidden>{selectedScenario.emoji}</span>
+            <div className="min-w-0">
+              <h1 className="truncate text-sm font-semibold leading-tight">{selectedScenario.label}</h1>
+              <p className="truncate text-xs text-muted"><span lang={langTag} className={cfg.fontCls}>{selectedFormality.native}</span> · {selectedFormality.label}</p>
             </div>
           </div>
+          <div className="flex items-center gap-2">
+            <button onClick={handleReset} className="btn-ghost min-h-10 whitespace-nowrap px-3 py-2 text-xs"><span>← New<span className="hidden sm:inline"> conversation</span></span></button>
+            <ThemeToggle />
+          </div>
         </div>
-        <div className="flex items-center gap-3">
-          <button
-            onClick={handleReset}
-            className="text-sm text-gray-400 hover:text-white transition-colors"
-          >
-            ← New conversation
-          </button>
-          <ThemeToggle />
-        </div>
-      </nav>
+      </header>
 
       {/* Messages */}
-      <div className="flex-1 overflow-y-auto px-4 py-6 space-y-6 max-w-2xl mx-auto w-full">
-        {messages.length === 0 && (
-          <div className="text-center py-16">
-            <div className="text-4xl mb-3">{selectedScenario.emoji}</div>
-            <p className="text-gray-400 text-sm">{cfg.emptyHint}</p>
-          </div>
-        )}
+      <main id="main" className="flex-1 overflow-y-auto">
+        <div className="mx-auto w-full max-w-2xl space-y-5 px-4 py-6" role="log" aria-live="polite" aria-label="Conversation">
+          {messages.length === 0 && (
+            <div className="anim-rise py-14 text-center">
+              <div className="mx-auto mb-4 flex h-16 w-16 items-center justify-center rounded-2xl border border-accent-line bg-accent-soft text-3xl" aria-hidden>{selectedScenario.emoji}</div>
+              <p className="mx-auto max-w-sm text-sm leading-relaxed text-muted">{cfg.emptyHint}</p>
+            </div>
+          )}
 
-        {messages.map((msg, i) => (
-          <div key={i} className={`flex ${msg.role === 'user' ? 'justify-end' : 'justify-start'}`}>
-            <div className={`max-w-[85%] ${msg.role === 'user' ? 'items-end' : 'items-start'} flex flex-col gap-2`}>
-              {/* Bubble */}
-              <div className={`rounded-2xl px-4 py-3 ${
-                msg.role === 'user'
-                  ? 'bg-violet-600 text-white rounded-br-sm'
-                  : 'bg-gray-800 text-white rounded-bl-sm'
-              }`}>
-                <p className={`${cfg.fontCls} leading-relaxed`}>{msg.content}</p>
-                {msg.role === 'assistant' && (
-                  <div className="mt-2 flex justify-end">
-                    <SpeakButton text={msg.content} lang={lang} size="sm" />
+          {messages.map((msg, i) => {
+            if (msg.failed) {
+              return (
+                <div key={i} className="max-w-md">
+                  <AiNotice onRetry={retryLast} />
+                </div>
+              )
+            }
+            const isUser = msg.role === 'user'
+            const hasCorrections = msg.role === 'assistant' && !!msg.corrections && msg.corrections.length > 0
+            return (
+              <div key={i} className={`anim-rise flex gap-2.5 ${isUser ? 'justify-end' : 'justify-start'}`}>
+                {!isUser && <FlagTile code={lang} flag={cfg.flag} size="sm" />}
+                <div className={`flex min-w-0 max-w-[85%] flex-col gap-2 ${isUser ? 'items-end' : 'items-start'}`}>
+                  <div className={`rounded-2xl px-4 py-3 ${isUser ? 'rounded-br-md bg-accent-solid text-white' : 'rounded-bl-md border border-line bg-surface shadow-card'}`}>
+                    <p lang={langTag} className={`${cfg.fontCls} whitespace-pre-wrap leading-relaxed`}>{msg.content}</p>
+                    {!isUser && (
+                      <div className="mt-2 flex justify-end">
+                        <SpeakButton text={msg.content} lang={lang} size="sm" label="Hear this reply" />
+                      </div>
+                    )}
                   </div>
-                )}
-              </div>
 
-              {/* Corrections */}
-              {msg.role === 'assistant' && msg.corrections && msg.corrections.length > 0 && (
-                <div className="w-full">
-                  <button
-                    onClick={() => setExpandedCorrections(expandedCorrections === i ? null : i)}
-                    className="text-xs text-amber-400 hover:text-amber-300 flex items-center gap-1 transition-colors"
-                  >
-                    ✏️ {msg.corrections.length} correction{msg.corrections.length > 1 ? 's' : ''}
-                    {expandedCorrections === i ? ' ▲' : ' ▼'}
-                  </button>
-                  {expandedCorrections === i && (
-                    <div className="mt-2 space-y-2">
-                      {msg.corrections.map((c, ci) => (
-                        <div key={ci} className="bg-amber-900/20 border border-amber-700/40 rounded-xl p-3 text-sm">
-                          <div className="flex items-center gap-2 mb-1">
-                            <span className={`${cfg.fontCls} text-red-400 line-through`}>{c.original}</span>
-                            <span className="text-gray-500">→</span>
-                            <span className={`${cfg.fontCls} text-green-400 font-semibold`}>{c.corrected}</span>
-                            <SpeakButton text={c.corrected} lang={lang} size="sm" />
-                          </div>
-                          <p className="text-gray-300 text-xs leading-relaxed">{c.explanation}</p>
-                        </div>
-                      ))}
+                  {hasCorrections && (
+                    <div className="w-full">
+                      <button
+                        onClick={() => setExpandedCorrections(expandedCorrections === i ? null : i)}
+                        aria-expanded={expandedCorrections === i}
+                        className="inline-flex min-h-8 items-center gap-1.5 rounded-lg text-xs font-semibold text-warn transition hover:opacity-80"
+                      >
+                        ✏️ {msg.corrections!.length} correction{msg.corrections!.length > 1 ? 's' : ''}
+                        <span aria-hidden>{expandedCorrections === i ? '▲' : '▼'}</span>
+                      </button>
+                      {expandedCorrections === i && (
+                        <ul className="mt-2 space-y-2">
+                          {msg.corrections!.map((c, ci) => {
+                            const d = diffSentence(c.original, c.corrected)
+                            return (
+                              <li key={ci} className="anim-rise rounded-xl border border-warn-line bg-warn-soft p-3.5 text-sm">
+                                <div className="flex items-start gap-2">
+                                  <p lang={langTag} className={`${cfg.fontCls} min-w-0 flex-1 leading-relaxed`}>
+                                    <span className="sr-only">You wrote: </span><Diff words={d.original} kind="removed" />
+                                    <span className="mx-1.5 text-subtle" aria-hidden>→</span>
+                                    <span className="sr-only">Better: </span><Diff words={d.corrected} kind="added" />
+                                  </p>
+                                  <SpeakButton text={c.corrected} lang={lang} size="sm" label="Hear the corrected sentence" />
+                                </div>
+                                <p className="mt-1.5 text-xs leading-relaxed text-muted">{c.explanation}</p>
+                              </li>
+                            )
+                          })}
+                        </ul>
+                      )}
                     </div>
                   )}
                 </div>
-              )}
-            </div>
-          </div>
-        ))}
+              </div>
+            )
+          })}
 
-        {loading && (
-          <div className="flex justify-start">
-            <div className="bg-gray-800 rounded-2xl rounded-bl-sm px-4 py-3">
-              <div className="flex gap-1">
-                <span className="w-2 h-2 bg-gray-500 rounded-full animate-bounce" style={{ animationDelay: '0ms' }} />
-                <span className="w-2 h-2 bg-gray-500 rounded-full animate-bounce" style={{ animationDelay: '150ms' }} />
-                <span className="w-2 h-2 bg-gray-500 rounded-full animate-bounce" style={{ animationDelay: '300ms' }} />
+          {loading && (
+            <div className="flex gap-2.5" aria-label="The tutor is typing" role="status">
+              <FlagTile code={lang} flag={cfg.flag} size="sm" />
+              <div className="rounded-2xl rounded-bl-md border border-line bg-surface px-4 py-3.5 shadow-card">
+                <div className="flex gap-1.5" aria-hidden>
+                  {[0, 150, 300].map(d => <span key={d} className="h-2 w-2 animate-bounce rounded-full bg-subtle" style={{ animationDelay: `${d}ms` }} />)}
+                </div>
               </div>
             </div>
-          </div>
-        )}
-
-        <div ref={bottomRef} />
-      </div>
+          )}
+          <div ref={bottomRef} />
+        </div>
+      </main>
 
       {/* Input bar */}
-      <div className="border-t border-white/10 px-4 py-4 flex-shrink-0">
-        <div className="max-w-2xl mx-auto flex gap-3 items-end">
+      <form aria-label="Send a message" onSubmit={e => { e.preventDefault(); sendMessage(input) }} className="shrink-0 border-t border-line bg-bg/90 px-4 pt-3 backdrop-blur-xl" style={{ paddingBottom: 'max(0.75rem, env(safe-area-inset-bottom))' }}>
+        <div className="mx-auto flex max-w-2xl items-end gap-3">
           <MicButton lang={lang} onResult={text => setInput(text)} disabled={loading} />
+          <label className="sr-only" htmlFor="chat-input">Your message</label>
           <textarea
+            id="chat-input"
             value={input}
             onChange={e => setInput(e.target.value)}
             onKeyDown={e => {
@@ -370,18 +393,16 @@ export default function ConversationClient({ initialLang }: { initialLang: Lang 
             disabled={loading}
             placeholder={cfg.placeholder}
             rows={1}
-            className={`flex-1 bg-gray-900 border border-white/10 rounded-xl px-4 py-3 text-white ${cfg.fontCls} placeholder:text-gray-600 focus:outline-none focus:border-violet-500 resize-none disabled:opacity-60`}
+            lang={langTag}
+            className={`${cfg.fontCls} min-h-12 flex-1 resize-none rounded-2xl border-2 border-line-strong bg-sunken px-4 py-3 text-fg placeholder:text-subtle focus:border-accent focus:outline-none disabled:opacity-60`}
           />
-          <button
-            onClick={() => sendMessage(input)}
-            disabled={loading || !input.trim()}
-            className="bg-violet-600 hover:bg-violet-500 disabled:opacity-40 text-white font-semibold px-5 py-3 rounded-xl transition-colors flex-shrink-0"
-          >
-            Send
+          <button type="submit" disabled={loading || !input.trim()} className="btn-primary h-12 shrink-0 px-5" aria-label="Send message">
+            <span className="hidden sm:inline">Send</span>
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d="M22 2 11 13M22 2l-7 20-4-9-9-4z" /></svg>
           </button>
         </div>
-        <p className="text-center text-xs text-gray-700 mt-2">Enter to send · Shift+Enter for new line · 🎤 to speak</p>
-      </div>
-    </main>
+        <p className="mt-2 hidden text-center text-xs text-subtle sm:block">Enter to send · Shift+Enter for a new line · use the mic to speak</p>
+      </form>
+    </div>
   )
 }

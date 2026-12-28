@@ -1,5 +1,6 @@
 export { basicConsonants, basicVowels, compoundVowels, tenseConsonants, hangulLessons, syllableExamples } from './hangul'
 import { koreanGrammarUnits } from './grammar'
+import { levelsTaught } from '../levels'
 import { hangulLessons } from './hangul'
 import { pronunciationQuests } from './pronunciation'
 export { koreanGrammarUnits } from './grammar'
@@ -9,7 +10,7 @@ export const KOREAN_META = {
   name: 'Korean',
   nativeName: '한국어',
   flag: '🇰🇷',
-  cefr: ['A1', 'A2'] as const, // what the course teaches today: Hangul plus A1-A2 grammar (B1/B2 are not written yet)
+  cefr: levelsTaught(koreanGrammarUnits), // derived from the units, so the advertised range can never run ahead of the content
   hasConversationPartner: true,
   hasScript: true,
   scriptName: 'Hangul',

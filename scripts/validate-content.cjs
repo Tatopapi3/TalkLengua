@@ -116,12 +116,13 @@ const ko = COURSE_LIST.find((c) => c.code === 'ko')
 const pt = COURSE_LIST.find((c) => c.code === 'pt')
 if (KOREAN_META.hangulModuleCount !== ko.soundLessons.length) fail(`KOREAN_META.hangulModuleCount mismatch`)
 if (KOREAN_META.pronunciationQuestCount !== ko.pronunciationQuests.length) fail(`KOREAN_META.pronunciationQuestCount mismatch`)
-// the CEFR range the registry advertises must not be wider than what the units actually cover
-for (const [code, course] of [['ko', ko], ['pt', pt]]) {
+// the CEFR range advertised on the course page (languages.ts) and in each META must be EXACTLY the levels the units teach
+for (const [code, course, meta] of [['ko', ko, KOREAN_META], ['pt', pt, PORTUGUESE_META]]) {
   const lang = LANGUAGES.find((l) => l.code === code)
-  const top = Math.max(...course.grammarUnits.map((u) => LEVELS.indexOf(u.level)))
-  const claimed = Math.max(...lang.cefr.map((l) => LEVELS.indexOf(l)))
-  if (claimed > top) fail(`${code}: the registry claims up to ${LEVELS[claimed]} but the units only reach ${LEVELS[top]}`)
+  const taught = LEVELS.filter((l) => course.grammarUnits.some((u) => u.level === l))
+  const same = (a, b) => a.length === b.length && a.every((x, i) => x === b[i])
+  if (!same([...lang.cefr], taught)) fail(`${code}: languages.ts advertises ${lang.cefr.join('-')} but the units teach ${taught.join('-')}`)
+  if (!same([...meta.cefr], taught)) fail(`${code}: META advertises ${meta.cefr.join('-')} but the units teach ${taught.join('-')}`)
 }
 if (KOREAN_META.grammarUnitCount !== ko.grammarUnits.length) fail(`KOREAN_META.grammarUnitCount ${KOREAN_META.grammarUnitCount} != ${ko.grammarUnits.length}`)
 if (PORTUGUESE_META.grammarUnitCount !== pt.grammarUnits.length) fail(`PORTUGUESE_META.grammarUnitCount mismatch`)

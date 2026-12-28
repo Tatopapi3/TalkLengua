@@ -16,12 +16,13 @@ export function useSTT(langCode = 'ko') {
   const [isListening, setIsListening] = useState(false)
   const [transcript, setTranscript] = useState('')
   const [error, setError] = useState<string | null>(null)
-  const recognitionRef = useRef<any>(null)
+  const recognitionRef = useRef<SpeechRecognition | null>(null)
   const transcriptRef = useRef('')
 
   const startListening = useCallback(() => {
     if (typeof window === 'undefined') return
-    const SR = (window as any).SpeechRecognition ?? (window as any).webkitSpeechRecognition
+    const w = window as unknown as { SpeechRecognition?: new () => SpeechRecognition; webkitSpeechRecognition?: new () => SpeechRecognition }
+    const SR = w.SpeechRecognition ?? w.webkitSpeechRecognition
     if (!SR) { setError('Use Chrome for speech recognition.'); return }
 
     const recognition = new SR()

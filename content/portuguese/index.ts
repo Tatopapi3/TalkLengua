@@ -1,4 +1,5 @@
 import { portugueseGrammarUnits } from './grammar'
+import { levelsTaught } from '../levels'
 import { portugueseSoundLessons } from './sounds'
 import { portuguesePronunciationQuests } from './pronunciation'
 
@@ -11,7 +12,7 @@ export const PORTUGUESE_META = {
   nativeName: 'Português',
   variety: 'Brazilian Portuguese (pt-BR)',
   flag: '🇧🇷',
-  cefr: ['A1'] as const,
+  cefr: levelsTaught(portugueseGrammarUnits), // derived from the units, so the advertised range can never run ahead of the content
   hasConversationPartner: true,
   hasScript: false,
   soundModuleCount: portugueseSoundLessons.length,

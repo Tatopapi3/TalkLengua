@@ -55,17 +55,19 @@ Russian, Spanish, English, French and German are registered in `content/language
 
 ## Screenshots
 
-| Portuguese course | Sounds & spelling | Quiz |
+| Home | Korean course | Portuguese course (light) |
 | --- | --- | --- |
-| ![Learn Portuguese](docs/screenshots/learn-portuguese.png) | ![Portuguese sounds](docs/screenshots/portuguese-sounds.png) | ![Portuguese quiz](docs/screenshots/portuguese-quiz.png) |
+| ![Home page with a live correction preview and both courses](docs/screenshots/home.png) | ![Korean course page: progress ring, Hangul modules and A1/A2 grammar units](docs/screenshots/learn-korean.png) | ![Portuguese course page in light mode](docs/screenshots/learn-portuguese.png) |
 
-| Korean course | Pronunciation (Portuguese) | Pronunciation (Korean) |
+| Quiz feedback (Korean) | Quiz feedback (Portuguese, light) | Conversation with inline corrections |
 | --- | --- | --- |
-| ![Learn Korean](docs/screenshots/learn-korean.png) | ![Pronunciation quest in Portuguese](docs/screenshots/pronunciation.png) | ![Pronunciation quest in Korean](docs/screenshots/pronunciation-korean.png) |
+| ![Wrong answer: the right tile pops, with an AI explanation](docs/screenshots/quiz-feedback.png) | ![Portuguese quiz feedback sheet in light mode](docs/screenshots/quiz-feedback-portuguese.png) | ![Chat where each correction highlights exactly what changed](docs/screenshots/conversation.png) |
 
-| AI conversation | Mobile |
-| --- | --- |
-| ![Conversation setup](docs/screenshots/conversation.png) | ![Mobile course page](docs/screenshots/mobile-learn.png) |
+| Pronunciation Quest result | Mobile course page | Mobile quest recording |
+| --- | --- | --- |
+| ![Animated score ring and feedback for a Portuguese word](docs/screenshots/pronunciation.png) | ![Phone layout with the bottom tab bar](docs/screenshots/mobile-learn.png) | ![Recording screen with a live waveform on a phone](docs/screenshots/mobile-pronunciation.png) |
+
+The AI replies in the conversation, quiz-explanation and pronunciation screenshots are sample responses (no API keys were used to capture them); everything else is the real app.
 
 ## Features
 
@@ -87,6 +89,13 @@ Russian, Spanish, English, French and German are registered in `content/language
 4. If grading fails or the transcript is empty, the page falls back to a simple comparison instead of breaking (accent-insensitive for Portuguese).
 
 Earlier versions used OpenAI Whisper for transcription; it was removed. The app uses the browser recognizer because feedback is instant and it costs nothing.
+
+## Design and accessibility
+
+- **One token layer.** Colours, radii and shadows are CSS variables (`app/globals.css`); components use semantic Tailwind utilities (`bg-surface`, `text-muted`, `border-line`, `text-accent`) so light and dark are a single swap. The accent follows the language you are studying: indigo for Korean, green for Portuguese (set with `data-lang`).
+- **Type for both scripts.** Inter for Latin text (with the Portuguese diacritics) and Noto Sans KR for Hangul; Korean text never breaks inside a word (`word-break: keep-all`) and gets extra line height, and target-language text carries a `lang` attribute (`ko`, `pt-BR`).
+- **Quiz UI.** Large answer tiles with keyboard shortcuts (1-4), animated right/wrong feedback, an explanation sheet, and corrections shown as inline diffs.
+- **Accessibility.** WCAG AA colour contrast in both themes, visible focus rings, a skip link, labelled controls, live regions for feedback, and `prefers-reduced-motion` support. The key screens were audited with axe-core (WCAG 2.x A/AA and best practices, light and dark, 1280 and 390 px wide) with no violations.
 
 ## Tech stack
 
@@ -144,6 +153,15 @@ npm run test:content
 
 Validates every lesson in both courses: unique ids, each multiple-choice answer is among its options, sentence-reorder answers use exactly the words given, fill-in-the-blank prompts have a blank, and the course counts match their `*_META` objects.
 
+### Other checks
+
+```bash
+npm run test:ui     # the correction diff and the streak / weekly-activity helpers
+npm run lint        # ESLint with the Next.js and jsx-a11y rules
+npx tsc --noEmit    # types
+npm run build       # production build (needs no API keys)
+```
+
 ### Environment variables
 
 | Variable | Used by | Purpose |
@@ -166,14 +184,15 @@ app/
   learn/[lang]/pronunciation/       Pronunciation Quests
   conversation/  review/  progress/
   api/{converse,grade,explain,tts}/
-components/  learn/ (SoundLessonView)  conversation/  ui/
+components/  learn/ (CourseView, SoundLessonView)  quiz/ (shared quiz UI)  conversation/  ui/ (nav, brand, progress ring, buttons)
 content/
   languages.ts                      language registry (ko, pt, ru, es, en, fr, de)
   courses.ts                        which languages have a playable course
   korean/                           hangul.ts, grammar.ts, pronunciation.ts
   portuguese/                       sounds.ts, grammar.ts, pronunciation.ts
-lib/  quiz/ progress/ speech/ supabase/ apiGuard.ts
+lib/  quiz/ progress/ (store, streak stats) speech/ supabase/ diff.ts apiGuard.ts
 scripts/validate-content.cjs        content checks (npm run test:content)
+scripts/test-ui-lib.cjs             helper checks (npm run test:ui)
 supabase/schema.sql
 ```
 
