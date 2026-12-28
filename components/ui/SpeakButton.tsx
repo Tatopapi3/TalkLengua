@@ -7,16 +7,18 @@ interface Props {
   size?: 'sm' | 'md'
   /** Accessible name, e.g. "Hear 안녕하세요". */
   label?: string
+  /** Playback speed 0.5-1.1 (default 0.9). */
+  speed?: number
 }
 
-export function SpeakButton({ text, lang = 'ko', size = 'md', label }: Props) {
+export function SpeakButton({ text, lang = 'ko', size = 'md', label, speed }: Props) {
   const { speak, stop, isSpeaking } = useTTS(lang)
   const dim = size === 'sm' ? 'h-9 w-9' : 'h-11 w-11'
   const name = isSpeaking ? 'Stop playback' : label ?? `Hear it: ${text.slice(0, 40)}`
   return (
     <button
       type="button"
-      onClick={() => (isSpeaking ? stop() : speak(text))}
+      onClick={() => (isSpeaking ? stop() : speak(text, speed))}
       aria-label={name}
       title={isSpeaking ? 'Stop' : 'Listen'}
       className={`${dim} flex shrink-0 items-center justify-center rounded-full border transition ${

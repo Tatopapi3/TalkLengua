@@ -13,6 +13,10 @@ export interface ProgressStore {
   xp: number
   completedLessons: string[]
   attempts: QuizAttemptRecord[]
+  /** Dialogues finished: id -> best comprehension score. */
+  stories?: Record<string, { score: number; total: number }>
+  /** Listening drill totals per language. */
+  listening?: Record<string, { attempts: number; correct: number }>
 }
 
 const KEY = 'talklengua_progress'
@@ -50,6 +54,37 @@ export function completeLesson(lessonId: string) {
     store.completedLessons.push(lessonId)
     store.xp += 50
   }
+  save(store)
+}
+
+export function awardXp(amount: number) {
+  if (!(amount > 0)) return
+  const store = load()
+  store.xp += Math.round(amount)
+  save(store)
+}
+
+/** Record a finished dialogue. XP is paid once per dialogue (30), plus 10 per comprehension question the first time it is answered well. */
+export function recordStory(id: string, score: number, total: number): number {
+  const store = load()
+  const stories = (store.stories ??= {})
+  const prev = stories[id]
+  let gained = 0
+  if (!prev) gained = 30 + score * 10
+  else if (score > prev.score) gained = (score - prev.score) * 10
+  if (!prev || score >= prev.score) stories[id] = { score, total }
+  store.xp += gained
+  save(store)
+  return gained
+}
+
+export function recordListening(languageCode: string, correct: boolean) {
+  const store = load()
+  const all = (store.listening ??= {})
+  const cur = (all[languageCode] ??= { attempts: 0, correct: 0 })
+  cur.attempts++
+  if (correct) cur.correct++
+  store.xp += correct ? 5 : 1
   save(store)
 }
 

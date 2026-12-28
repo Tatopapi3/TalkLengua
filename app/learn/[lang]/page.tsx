@@ -6,6 +6,7 @@ import { AppNav, TabBarSpacer } from '@/components/ui/AppNav'
 import CourseView from '@/components/learn/CourseView'
 import { FlagTile } from '@/components/ui/bits'
 import { getCourse } from '@/content/courses'
+import { getPractice } from '@/content/practice'
 
 export async function generateMetadata({ params }: { params: Promise<{ lang: string }> }): Promise<Metadata> {
   const { lang } = await params
@@ -19,6 +20,7 @@ export default async function LearnPage({ params }: { params: Promise<{ lang: st
   if (!language) notFound()
 
   const course = getCourse(lang)
+  const practice = getPractice(lang)
   const accent = lang === 'ko' || lang === 'pt' ? lang : undefined
 
   return (
@@ -44,6 +46,7 @@ export default async function LearnPage({ params }: { params: Promise<{ lang: st
           conversationHref={course.conversationHref}
           comingNext={course.ui.comingNext}
           comingUnits={course.ui.comingUnits}
+          practice={{ decks: practice?.decks.length ?? 0, cards: practice?.decks.reduce((n, d) => n + d.cards.length, 0) ?? 0, listening: practice?.listening.length ?? 0, stories: practice?.dialogues.length ?? 0 }}
         />
       ) : (
         <main id="main" className="mx-auto max-w-2xl px-4 py-16 sm:px-6">

@@ -8,6 +8,8 @@ import { COURSE_LIST, getCourse } from '@/content/courses'
 import { LANGUAGES } from '@/content/languages'
 import { AppNav, TabBarSpacer } from '@/components/ui/AppNav'
 import { FlagTile, PageSkeleton, ProgressBar, ProgressRing } from '@/components/ui/bits'
+import { PracticeStats } from '@/components/practice/PracticeStats'
+import { useSrs } from '@/lib/srs/store'
 
 export default function ProgressPage() {
   const [lang, setLang] = useState<'ko' | 'pt'>('ko')
@@ -19,6 +21,9 @@ export default function ProgressPage() {
   const [streak, setStreak] = useState(0)
   const [week, setWeek] = useState<{ label: string; count: number; today: boolean }[]>([])
   const [loaded, setLoaded] = useState(false)
+  const { srs } = useSrs()
+  // vocabulary, listening and stories also count as having started, even before any lesson quiz
+  const hasPractice = xp > 0 || Object.keys(srs.cards).length > 0
 
   useEffect(() => {
     const progress = getProgress()
@@ -81,7 +86,7 @@ export default function ProgressPage() {
 
         {!loaded ? (
           <PageSkeleton />
-        ) : completedCount === 0 && totalAttempts === 0 ? (
+        ) : completedCount === 0 && totalAttempts === 0 && !hasPractice ? (
           <div className="card anim-rise p-10 text-center">
             <div className="mb-4 flex justify-center"><FlagTile code={lang} flag={language.flag} size="lg" /></div>
             <h2 className="text-xl font-bold">Ready to start?</h2>
@@ -166,6 +171,8 @@ export default function ProgressPage() {
                 })}
               </ul>
             </section>
+
+            <PracticeStats lang={lang} />
 
             {/* Weak topics */}
             <section className="card mb-6 p-6" aria-labelledby="weak-h">

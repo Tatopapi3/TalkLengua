@@ -18,6 +18,7 @@ const RequestSchema = z.object({
   cefrLevel: z.string().max(10),
   history: z.array(MessageSchema).max(40),
   userMessage: z.string().max(1000),
+  strict: z.boolean().optional(),
 })
 
 const SCENARIO_LABELS: Record<string, string> = {
@@ -52,13 +53,20 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: 'Invalid request' }, { status: 400 })
     }
 
-    const { languageCode, scenario, formality, cefrLevel, history, userMessage } = parsed.data
+    const { languageCode, scenario, formality, cefrLevel, history, userMessage, strict } = parsed.data
 
     const scenarioLabel = SCENARIO_LABELS[scenario] ?? scenario
     const formalityDesc =
       languageCode === 'ko' ? KOREAN_FORMALITY[formality] : languageCode === 'pt' ? PORTUGUESE_REGISTER[formality] : formality
 
-    const systemPrompt = languageCode === 'ko'
+    // Strict mode (opt-in) makes the partner a demanding corrector instead of a forgiving one.
+    const strictRules = strict
+      ? `
+
+STRICT MODE is on: the learner asked for strict correction. Correct EVERY mistake, including small ones: particles, spacing, politeness level that does not match the register above, wrong or unnatural word choice, missing accents or letters, and unidiomatic phrasing. Give up to 4 corrections per message, most important first. Do not leave "corrections" empty unless the message is fully natural and correct.`
+      : ''
+
+    const basePrompt = languageCode === 'ko'
       ? `You are a friendly Korean conversation partner. The learner is at CEFR level ${cefrLevel}.
 
 Scenario: ${scenarioLabel}
@@ -115,6 +123,7 @@ Rules:
 \`\`\`json
 {"corrections": [{"original": "...", "corrected": "...", "explanation": "..."}]}\`\`\`
 Return "corrections": [] if no errors.`
+    const systemPrompt = basePrompt + strictRules
 
     const claudeMessages: Anthropic.MessageParam[] = [
       ...history.map(m => ({

@@ -129,10 +129,90 @@ if (PORTUGUESE_META.grammarUnitCount !== pt.grammarUnits.length) fail(`PORTUGUES
 if (PORTUGUESE_META.soundModuleCount !== pt.soundLessons.length) fail(`PORTUGUESE_META.soundModuleCount mismatch`)
 if (PORTUGUESE_META.pronunciationQuestCount !== pt.pronunciationQuests.length) fail(`PORTUGUESE_META.pronunciationQuestCount mismatch`)
 
+
+// ── Practice content: vocabulary decks, listening items, dialogues (content/practice.ts) ──
+const { PRACTICE } = load(path.join(root, 'content/practice.ts'))
+const { dialogueTokens } = load(path.join(root, 'content/practiceParser.ts'))
+const HANGUL = /[가-힣]/
+const stats = {}
+for (const course of COURSE_LIST) {
+  const L = course.code
+  const p = PRACTICE[L]
+  if (!p) { fail(`${L}: no practice content registered in content/practice.ts`); continue }
+  const isKo = L === 'ko'
+  const native = (v, where) => { if (isKo && !HANGUL.test(v)) fail(`${where}: expected Hangul in "${v}"`) }
+  const romanOk = (v, where) => { if (isKo && !/^[a-z' ?!,.\-]+$/.test(v)) fail(`${where}: romanization "${v}" has characters outside a-z, space, hyphen`) }
+
+  if (p.decks.length < 12) fail(`${L}: needs 12+ vocabulary decks, has ${p.decks.length}`)
+  const deckIds = new Set()
+  let cards = 0
+  for (const d of p.decks) {
+    const w = `${L} deck ${d.id}`
+    if (deckIds.has(d.id)) fail(`${w}: duplicate deck id`)
+    deckIds.add(d.id)
+    if (d.id === 'due') fail(`${w}: "due" is reserved for the all-due-cards session`)
+    for (const k of ['title', 'emoji', 'description']) text(d[k], `${w} ${k}`)
+    if (!LEVELS.includes(d.level)) fail(`${w}: bad level`)
+    if (d.cards.length < 15 || d.cards.length > 30) fail(`${w}: ${d.cards.length} cards (want 15-30)`)
+    const targets = new Set()
+    for (const c of d.cards) {
+      const cw = `${w} ${c.id}`
+      unique(c.id, cw)
+      for (const k of ['target', 'respelling', 'english', 'example', 'exampleEnglish']) text(c[k], `${cw} ${k}`)
+      if (!c.id.startsWith(`${L}-v-`)) fail(`${cw}: id should start with ${L}-v-`)
+      if (targets.has(c.target)) fail(`${cw}: duplicate target "${c.target}" in the deck`)
+      targets.add(c.target)
+      if (c.example === c.target) fail(`${cw}: example is just the word itself`)
+      native(c.target, `${cw} target`); native(c.example, `${cw} example`); romanOk(c.respelling, `${cw} respelling`)
+      if (c.respelling.length > 80 || c.target.length > 60) fail(`${cw}: suspiciously long`)
+      cards++
+    }
+  }
+  if (cards < 200) fail(`${L}: needs 200+ flashcards, has ${cards}`)
+
+  if (p.listening.length < 30) fail(`${L}: needs 30+ listening items, has ${p.listening.length}`)
+  const lTargets = new Set()
+  for (const it of p.listening) {
+    const w = `${L} listening ${it.id}`
+    unique(it.id, w)
+    for (const k of ['target', 'respelling', 'english']) text(it[k], `${w} ${k}`)
+    if (!LEVELS.includes(it.level)) fail(`${w}: bad level`)
+    if (lTargets.has(it.target)) fail(`${w}: duplicate sentence`)
+    lTargets.add(it.target)
+    native(it.target, `${w} target`); romanOk(it.respelling, `${w} respelling`)
+  }
+  if (new Set(p.listening.map((i) => i.english)).size < 12) fail(`${L}: listening needs 12+ distinct English meanings so the choices make sense`)
+
+  if (p.dialogues.length < 6) fail(`${L}: needs 6+ dialogues, has ${p.dialogues.length}`)
+  for (const d of p.dialogues) {
+    const w = `${L} dialogue ${d.id}`
+    unique(`${L}:dialogue:${d.id}`, w)
+    for (const k of ['title', 'emoji', 'setting']) text(d[k], `${w} ${k}`)
+    if (!LEVELS.includes(d.level)) fail(`${w}: bad level`)
+    if (d.lines.length < 5) fail(`${w}: needs 5+ lines`)
+    if (new Set(d.lines.map((l) => l.speaker)).size < 2) fail(`${w}: needs two speakers`)
+    d.lines.forEach((l, i) => { for (const k of ['speaker', 'target', 'respelling', 'english']) text(l[k], `${w} line ${i + 1} ${k}`); native(l.target, `${w} line ${i + 1}`) })
+    const tokens = dialogueTokens(d)
+    for (const t of tokens) if (!d.glossary[t]) fail(`${w}: no glossary entry for "${t}"`)
+    for (const g of Object.keys(d.glossary)) { if (!tokens.includes(g)) fail(`${w}: glossary entry "${g}" is not used in the dialogue`); text(d.glossary[g], `${w} glossary ${g}`) }
+    if (d.questions.length !== 3) fail(`${w}: needs exactly 3 comprehension questions, has ${d.questions.length}`)
+    for (const q of d.questions) {
+      const qw = `${w} ${q.id}`
+      unique(`${L}:${q.id}`, qw)
+      text(q.prompt, `${qw} prompt`)
+      if (q.options.length < 3) fail(`${qw}: needs 3+ options`)
+      if (new Set(q.options).size !== q.options.length) fail(`${qw}: duplicate options`)
+      if (!q.options.includes(q.correctAnswer)) fail(`${qw}: answer is not among the options`)
+      if (q.options.some((o) => !o.trim())) fail(`${qw}: empty option`)
+    }
+  }
+  stats[L] = `${p.decks.length} decks / ${cards} cards / ${p.listening.length} listening / ${p.dialogues.length} dialogues`
+}
+
 const questions = COURSE_LIST.reduce((n, c) => n + c.soundLessons.reduce((a, s) => a + s.quiz.length, 0) + c.grammarUnits.reduce((a, u) => a + u.lessons.reduce((b, l) => b + l.quiz.length, 0), 0), 0)
 if (errors.length) {
   console.error(`Content validation FAILED (${errors.length}):`)
   for (const e of errors) console.error(' -', e)
   process.exit(1)
 }
-console.log(`Content OK: ${COURSE_LIST.map((c) => `${c.code}: ${c.soundLessons.length} sound modules, ${c.grammarUnits.length} units, ${c.pronunciationQuests.length} quests`).join(' | ')} | ${questions} quiz questions, ${seen.size} unique ids`)
+console.log(`Content OK: ${COURSE_LIST.map((c) => `${c.code}: ${c.soundLessons.length} sound modules, ${c.grammarUnits.length} units, ${c.pronunciationQuests.length} quests`).join(' | ')} | ${questions} quiz questions, ${seen.size} unique ids | practice: ${Object.entries(stats).map(([k, v]) => `${k}: ${v}`).join(' | ')}`)

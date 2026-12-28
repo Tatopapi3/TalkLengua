@@ -68,11 +68,13 @@ export function QuestionHeading({ topic, prompt, translation, audio, lang, size 
  * Answer tiles with big tap targets. Keys 1-4 pick an answer. After answering, the right tile pops, a wrong pick shakes,
  * and the rest dim. State is owned by the caller so quiz logic stays where it was.
  */
-export function ChoiceGrid({ options, correct, selected, onSelect, lang, wide }: {
+export function ChoiceGrid({ options, correct, selected, onSelect, lang, wide, optionsAreEnglish }: {
   options: string[]; correct: string; selected: string | null; onSelect: (o: string) => void; lang: string; wide?: boolean
+  /** The choices are English (a meaning question), not target-language text. */
+  optionsAreEnglish?: boolean
 }) {
   const answered = selected !== null
-  const fontCls = lang === 'ko' ? 'font-korean' : ''
+  const fontCls = lang === 'ko' && !optionsAreEnglish ? 'font-korean' : ''
   useEffect(() => {
     if (answered) return
     const onKey = (e: KeyboardEvent) => {
@@ -108,7 +110,7 @@ export function ChoiceGrid({ options, correct, selected, onSelect, lang, wide }:
             onClick={() => onSelect(option)}
             aria-pressed={selected === option}
             aria-disabled={answered}
-            lang={langAttr(lang)}
+            lang={optionsAreEnglish ? 'en' : langAttr(lang)}
             className={`group relative flex min-h-[4.5rem] items-center gap-3 rounded-2xl border-2 px-4 py-4 text-left shadow-card transition duration-150 ${answered ? 'cursor-default' : 'cursor-pointer'} ${tone}`}
           >
             <span className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-lg text-xs font-bold ${isRight ? 'bg-green-700 text-white' : isWrongPick ? 'bg-red-700 text-white' : 'bg-surface-2 text-muted group-hover:text-accent'}`} aria-hidden>
