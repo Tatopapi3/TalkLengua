@@ -3,6 +3,7 @@ import Link from 'next/link'
 import { usePathname } from 'next/navigation'
 import { Brand } from './Brand'
 import { ThemeToggle } from './ThemeToggle'
+import { useLangDue } from '@/lib/srs/useLangDue'
 
 type Lang = 'ko' | 'pt'
 
@@ -15,6 +16,7 @@ const ICONS = {
   learn: 'M4 5.5A2.5 2.5 0 0 1 6.5 3H20v15H6.5A2.5 2.5 0 0 0 4 20.5zM4 20.5A2.5 2.5 0 0 0 6.5 23H20v-5',
   quests: 'M12 15a3 3 0 0 0 3-3V6a3 3 0 0 0-6 0v6a3 3 0 0 0 3 3zM6 11v1a6 6 0 0 0 12 0v-1M12 18v3',
   talk: 'M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z',
+  practice: 'M3 7a2 2 0 0 1 2-2h11a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2zM21 9v10a2 2 0 0 1-2 2H8',
   progress: 'M4 20V10M10 20V4M16 20v-7M22 20H2',
 }
 
@@ -30,6 +32,8 @@ function Icon({ d }: { d: string }) {
 function switchHref(pathname: string, to: Lang): string {
   if (pathname.startsWith('/conversation')) return `/conversation?lang=${to}`
   if (/^\/learn\/\w+\/pronunciation/.test(pathname)) return `/learn/${to}/pronunciation`
+  const practice = pathname.match(/^\/learn\/\w+\/(practice|vocab|listening|stories|placement)/)
+  if (practice) return `/learn/${to}/${practice[1]}`
   return `/learn/${to}`
 }
 
@@ -40,8 +44,10 @@ function switchHref(pathname: string, to: Lang): string {
 export function AppNav({ lang, switcher = true }: { lang?: Lang; switcher?: boolean }) {
   const pathname = usePathname() ?? '/'
   const current: Lang = lang ?? 'ko'
+  const { due, ready } = useLangDue(current)
   const items = [
     { href: `/learn/${current}`, label: 'Learn', icon: ICONS.learn, active: /^\/learn\/\w+$/.test(pathname) || /\/(unit|hangul|sounds)\//.test(pathname) },
+    { href: `/learn/${current}/practice`, label: 'Practice', icon: ICONS.practice, badge: ready && due > 0 ? due : 0, active: /^\/learn\/\w+\/(practice|vocab|listening|stories|placement)/.test(pathname) },
     { href: `/learn/${current}/pronunciation`, label: 'Quests', icon: ICONS.quests, active: pathname.endsWith('/pronunciation') },
     { href: `/conversation?lang=${current}`, label: 'Talk', icon: ICONS.talk, active: pathname.startsWith('/conversation') },
     { href: '/progress', label: 'Progress', icon: ICONS.progress, active: pathname.startsWith('/progress') || pathname.startsWith('/review') },
@@ -61,6 +67,7 @@ export function AppNav({ lang, switcher = true }: { lang?: Lang; switcher?: bool
                 className={`rounded-lg px-3.5 py-2 text-sm font-medium transition ${i.active ? 'bg-accent-soft text-accent' : 'text-muted hover:bg-surface-2 hover:text-fg'}`}
               >
                 {i.label}
+                {i.badge ? <span className="ml-1.5 inline-flex min-w-5 items-center justify-center rounded-full bg-warn-soft px-1.5 text-xs font-bold text-warn" aria-label={`${i.badge} cards due`}>{i.badge}</span> : null}
               </Link>
             ))}
           </nav>
@@ -89,7 +96,7 @@ export function AppNav({ lang, switcher = true }: { lang?: Lang; switcher?: bool
       </header>
 
       <nav aria-label="Sections" className="fixed inset-x-0 bottom-0 z-30 border-t border-line bg-bg/90 backdrop-blur-xl md:hidden" style={{ paddingBottom: 'env(safe-area-inset-bottom)' }}>
-        <ul className="mx-auto grid max-w-md grid-cols-4">
+        <ul className="mx-auto grid max-w-md grid-cols-5">
           {items.map(i => (
             <li key={i.label}>
               <Link
@@ -97,7 +104,10 @@ export function AppNav({ lang, switcher = true }: { lang?: Lang; switcher?: bool
                 aria-current={i.active ? 'page' : undefined}
                 className={`flex flex-col items-center gap-0.5 py-2.5 text-[11px] font-semibold transition ${i.active ? 'text-accent' : 'text-subtle'}`}
               >
-                <Icon d={i.icon} />
+                <span className="relative">
+                  <Icon d={i.icon} />
+                  {i.badge ? <span className="absolute -right-2.5 -top-1.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-amber-800 px-1 text-[10px] font-bold leading-none text-white" aria-label={`${i.badge} cards due`}>{i.badge > 99 ? '99+' : i.badge}</span> : null}
+                </span>
                 {i.label}
               </Link>
             </li>

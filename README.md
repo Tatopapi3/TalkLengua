@@ -78,7 +78,12 @@ The AI replies in the conversation, quiz-explanation and pronunciation screensho
 | **AI explanations** | A wrong answer opens a short explanation written for the learner's CEFR level, stored in Supabase so repeats are free. |
 | **Pronunciation Quests** | Browser speech recognition (Chrome) turns your voice into text; Claude (Haiku) grades it generously for beginners and returns a score and one sentence of feedback (Portuguese feedback targets nasal vowels, lh/nh, open vs closed vowels and stress). |
 | **Text to speech** | A neural voice (OpenAI `tts-1-hd`, voice `nova`) reads prompts and words aloud; it detects the language from the text. |
-| **Progress** | XP, completed lessons and answer history, saved in the browser, with a Korean / Portuguese switch. |
+| **Vocabulary flashcards** | 14 Korean and 13 Portuguese topic decks (about 300 words each, with an example sentence and audio) on a spaced-repetition schedule: a word you know comes back after longer and longer gaps, a miss comes back today. Study as flashcards, by typing the word, or by listening and choosing the meaning. Daily goal, new-word cap and streak. |
+| **Listening drills** | 38 sentences per language, graded A1 to A2. Dictation (tap the words or type; Korean accepts romanization, Portuguese can forgive missing accents) shows a diff of what you wrote; or listen and pick the meaning. A slow-playback button on every sentence. |
+| **Stories** | Six short dialogues per language. Tap any word for its meaning, reveal the English line by line, play it all, then answer three comprehension questions for XP. |
+| **Placement test** | 15 adaptive questions drawn from the grammar units and vocabulary. It recommends a starting unit and, if you agree, marks earlier units as skipped. |
+| **Strict mode** | Optional. Pronunciation quests mark near misses wrong and need 80+ to pass; the conversation partner corrects every small slip. Off by default. |
+| **Progress** | XP, completed lessons and answer history, saved in the browser, with a Korean / Portuguese switch; plus words learned, mastered and due, the review streak, listening accuracy and stories finished. |
 | **Dark/light theme** | System-aware, with a toggle. |
 
 ## How pronunciation grading works
@@ -87,6 +92,7 @@ The AI replies in the conversation, quiz-explanation and pronunciation screensho
 2. The transcript, the target word, its romanization/respelling and its meaning go to `POST /api/grade`.
 3. Claude Haiku replies with JSON: `{ "correct", "score", "feedback" }`. The prompt tells it to be generous with beginners, so a phonetically close attempt counts. For Portuguese it knows the recognizer returns written words, so the right spelling (accents ignored) counts as correct.
 4. If grading fails or the transcript is empty, the page falls back to a simple comparison instead of breaking (accent-insensitive for Portuguese).
+5. **Strict mode** (a switch on the Practice page, the quests page and the conversation setup, off by default) sends `strict: true`. The grader then marks near misses wrong, reserves 90+ for a clear native-level match, must name one specific thing to fix, and the page needs a score of 80 or more to pass a word. Competing apps are often criticised for lenient scoring; this is the opt-in answer. The same switch makes the conversation partner correct every small slip.
 
 Earlier versions used OpenAI Whisper for transcription; it was removed. The app uses the browser recognizer because feedback is instant and it costs nothing.
 
@@ -153,6 +159,14 @@ npm run test:content
 
 Validates every lesson in both courses: unique ids, each multiple-choice answer is among its options, sentence-reorder answers use exactly the words given, fill-in-the-blank prompts have a blank, and the course counts match their `*_META` objects.
 
+Also checks the practice content: every vocabulary card, listening sentence and dialogue line is complete, ids are unique, Korean content contains Hangul and a plain romanization, every word of every dialogue has a glossary entry (and no glossary entry is unused), and each dialogue has three comprehension questions whose answers are among the options.
+
+### Unit tests
+
+```bash
+npm test            # vitest: the spaced-repetition scheduler, streaks, typed-answer grading, listening helpers, placement, content parser
+```
+
 ### Other checks
 
 ```bash
@@ -182,15 +196,24 @@ app/
   learn/pt/sounds/[lessonId]/       Portuguese sound modules
   learn/[lang]/unit/[unitId]/       grammar lessons + quizzes
   learn/[lang]/pronunciation/       Pronunciation Quests
+  learn/[lang]/practice/            practice hub: daily goal, strict mode, the four tools
+  learn/[lang]/vocab/[deckId]/      vocabulary decks and the spaced-repetition review session ("due" = everything due)
+  learn/[lang]/listening/           listening drills
+  learn/[lang]/stories/[storyId]/   dialogues with tap-to-translate and comprehension questions
+  learn/[lang]/placement/           adaptive placement test
   conversation/  review/  progress/
   api/{converse,grade,explain,tts}/
-components/  learn/ (CourseView, SoundLessonView)  quiz/ (shared quiz UI)  conversation/  ui/ (nav, brand, progress ring, buttons)
+components/  learn/ (CourseView, SoundLessonView)  quiz/ (shared quiz UI)  practice/ (review session, listening, stories, placement)  conversation/  ui/ (nav, brand, progress ring, buttons)
 content/
   languages.ts                      language registry (ko, pt, ru, es, en, fr, de)
   courses.ts                        which languages have a playable course
   korean/                           hangul.ts, grammar.ts, pronunciation.ts
   portuguese/                       sounds.ts, grammar.ts, pronunciation.ts
-lib/  quiz/ progress/ (store, streak stats) speech/ supabase/ diff.ts apiGuard.ts
+  <lang>/{vocab,listening,dialogues}.ts   practice content as plain text, one entry per line
+  practice.ts                       registry of each language's practice content (add a language here)
+  practiceParser.ts                 parses the plain-text content into typed data
+lib/  quiz/ progress/ (store, streak stats) srs/ (scheduler, state, storage) practice/ (typed-answer grading, listening, placement, settings) speech/ supabase/ diff.ts apiGuard.ts
+tests/                              vitest unit tests
 scripts/validate-content.cjs        content checks (npm run test:content)
 scripts/test-ui-lib.cjs             helper checks (npm run test:ui)
 supabase/schema.sql
@@ -200,12 +223,15 @@ supabase/schema.sql
 
 - [x] **Portuguese course (pt-BR)**: sounds, 10 A1 grammar units, quizzes, pronunciation quests, and a conversation prompt with registers (você / tu / o senhor)
 - [ ] Native-speaker review of the Portuguese content (and the respelling approximations)
-- [ ] Portuguese: past tense (pretérito perfeito), more verbs, A2 units, listening exercises
+- [ ] Portuguese: past tense (pretérito perfeito), more verbs, A2 units
+- [x] **Practice tools**: spaced-repetition vocabulary decks, listening drills, stories, a placement test and an optional strict mode (Korean and Portuguese)
 - [x] **Korean A1–A2**: Hangul, 13 grammar units, 8 pronunciation quests
 - [ ] Native-speaker review of the Korean grammar notes and quiz wording
-- [ ] Korean: connecting sentences and giving reasons (그리고, 그래서, -아서/어서), comparisons, then B1 grammar; vocabulary quests and listening exercises
+- [ ] Korean: connecting sentences and giving reasons (그리고, 그래서, -아서/어서), comparisons, then B1 grammar
 - [ ] Accounts and cloud progress (the Supabase tables exist; the app still saves progress in the browser)
-- [ ] Spaced repetition for the review queue
+- [ ] Spaced repetition for the wrong-answer review queue (vocabulary already uses it)
+- [ ] Daily goal and streak on the home page, leagues, and syncing the schedule across devices once accounts exist
+- [ ] Stroke order and handwriting for non-Latin scripts (Hangul now; kana and hanzi for later languages)
 - [ ] Second-focus languages: Spanish, French, German, Russian, English
 - [ ] Shared rate-limit store for the AI routes
 

@@ -8,6 +8,8 @@ import { useTTS } from '@/lib/speech/useTTS'
 import { useSTT } from '@/lib/speech/useSTT'
 import { AppNav, TabBarSpacer } from '@/components/ui/AppNav'
 import { ProgressBar, ProgressRing } from '@/components/ui/bits'
+import { StrictToggle } from '@/components/practice/StrictToggle'
+import { useSettings } from '@/lib/practice/settings'
 import type { PronunciationQuestN as PronunciationQuest } from '@/types'
 
 // ── helpers ──────────────────────────────────────────────────────────────────
@@ -19,28 +21,35 @@ async function gradePronunciation(
   heard: string,
   target: string,
   respelling: string,
-  english: string
+  english: string,
+  strict = false
 ): Promise<{ correct: boolean; score: number; feedback: string }> {
+  /** Strict mode needs a clearly good score, not just the grader's yes. */
+  const STRICT_PASS = 80
   try {
     const res = await fetch('/api/grade', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ languageCode, heard, target, respelling, english }),
+      body: JSON.stringify({ languageCode, heard, target, respelling, english, strict }),
     })
     if (!res.ok) throw new Error('grade failed')
-    return await res.json()
+    const r = await res.json()
+    if (strict && typeof r.score === 'number' && r.score < STRICT_PASS) return { ...r, correct: false }
+    return r
   } catch {
     // fallback to simple match if API fails
     let correct: boolean
     if (languageCode === 'ko') {
       const h = heard.trim().toLowerCase().replace(/[^a-z가-힣]/g, '')
       const r = respelling.toLowerCase().replace(/[^a-z]/g, '')
-      correct = h === r || h.includes(r) || r.includes(h)
+      const t = target.replace(/[^가-힣]/g, '')
+      // strict: the recognizer must have written the Korean word itself
+      correct = strict ? h === t.toLowerCase() || h === r : h === r || h.includes(r) || r.includes(h)
     } else {
       // Latin-script languages: the recognizer returns the written word, so compare spellings without accents
       const h = stripAccents(heard.trim().toLowerCase()).replace(/[^a-z ]/g, '')
       const t = stripAccents(target.toLowerCase()).replace(/[^a-z ]/g, '')
-      correct = h === t || h.includes(t)
+      correct = strict ? h === t : h === t || h.includes(t)
     }
     return { correct, score: correct ? 80 : 20, feedback: correct ? 'Good job!' : 'Keep practicing!' }
   }
@@ -100,10 +109,12 @@ function Waveform({ live }: { live: boolean }) {
 function ActiveQuest({
   quest,
   lang,
+  strict,
   onFinish,
 }: {
   quest: PronunciationQuest
   lang: string
+  strict: boolean
   onFinish: (score: number) => void
 }) {
   const [idx, setIdx] = useState(0)
@@ -140,14 +151,14 @@ function ActiveQuest({
     setHeard(captured)
     setResult('listening')
 
-    gradePronunciation(lang, captured, word.target, word.respelling, word.english).then(({ correct, feedback, score: graded }) => {
+    gradePronunciation(lang, captured, word.target, word.respelling, word.english, strict).then(({ correct, feedback, score: graded }) => {
       setResult(correct ? 'correct' : 'wrong')
       setFeedback(feedback)
       setPct(typeof graded === 'number' ? Math.max(0, Math.min(100, Math.round(graded))) : correct ? 80 : 20)
       if (correct) setScore(s => s + 1)
       setStreak(s => correct ? s + 1 : 0)
     })
-  }, [isListening, transcript, lang, word.target, word.respelling, word.english])
+  }, [isListening, transcript, lang, word.target, word.respelling, word.english, strict])
 
   useEffect(() => {
     if (error) setResult('error')
@@ -191,6 +202,7 @@ function ActiveQuest({
         <h1 className="flex items-center gap-2 text-sm font-medium text-muted">
           <span aria-hidden>{quest.emoji}</span>
           <span>{quest.title}</span>
+          {strict && <span className="chip border-accent-line bg-accent-soft text-accent">Strict</span>}
         </h1>
         <span className="text-xs font-semibold tabular-nums text-subtle" aria-label={`Word ${idx + 1} of ${total}`}>{idx + 1} / {total}</span>
       </div>
@@ -362,6 +374,7 @@ export default function PronunciationPage({ params }: { params: Promise<{ lang: 
   const languageName = LANGUAGES.find(l => l.code === lang)?.name ?? 'the language'
   const accent = lang === 'ko' || lang === 'pt' ? lang : undefined
 
+  const { settings } = useSettings()
   const [activeQuest, setActiveQuest] = useState<PronunciationQuest | null>(null)
   const [lastScore, setLastScore] = useState<number | null>(null)
   const [showResults, setShowResults] = useState(false)
@@ -404,6 +417,8 @@ export default function PronunciationPage({ params }: { params: Promise<{ lang: 
               </p>
             </div>
 
+            <div className="mb-6"><StrictToggle context="pronunciation" /></div>
+
             {/* overall progress */}
             <div className="card mb-8 flex items-center gap-5 p-5">
               <ProgressRing value={(completed.size / pronunciationQuests.length) * 100} size={64} stroke={7} label={`${completed.size} of ${pronunciationQuests.length} quests done`}>
@@ -436,7 +451,7 @@ export default function PronunciationPage({ params }: { params: Promise<{ lang: 
         ) : (
           <>
             <button onClick={backToLobby} className="btn-ghost mb-4 min-h-10 px-3 py-2 text-xs">← All quests</button>
-            <ActiveQuest key={activeQuest.id} quest={activeQuest} lang={lang} onFinish={finishQuest} />
+            <ActiveQuest key={activeQuest.id} quest={activeQuest} lang={lang} strict={settings.strictMode} onFinish={finishQuest} />
           </>
         )}
       </main>

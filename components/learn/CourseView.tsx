@@ -3,6 +3,8 @@ import Link from 'next/link'
 import { useEffect, useState } from 'react'
 import { getProgress } from '@/lib/progress/store'
 import { FlagTile, LevelChip, ProgressRing } from '@/components/ui/bits'
+import { PracticeCards, type PracticeCounts } from '@/components/practice/PracticeCards'
+import { usePlacement } from '@/lib/practice/settings'
 
 export interface SlimModule { id: string; title: string; description: string; questions: number; icon: string }
 export interface SlimUnit { id: string; title: string; subtitle: string; level: string; questions: number; lessonIds: string[] }
@@ -25,6 +27,7 @@ interface Props {
   conversationHref: string
   comingNext: string
   comingUnits: number
+  practice: PracticeCounts
 }
 
 /** The course home: a header with overall progress, two practice cards, the sound modules and the grammar path. */
@@ -39,12 +42,17 @@ export default function CourseView(p: Props) {
     setReady(true)
   }, [])
 
+  const placement = usePlacement(p.lang)
+  const skipped = new Set(placement?.skipped ?? [])
   const moduleDone = (m: SlimModule) => done.has(m.id)
   const unitDone = (u: SlimUnit) => u.lessonIds.some(id => done.has(id))
-  const doneCount = p.modules.filter(moduleDone).length + p.units.filter(unitDone).length
-  const total = p.modules.length + p.units.length
+  // units the learner skipped after the placement test do not count against their progress
+  const activeUnits = p.units.filter(u => !skipped.has(u.id))
+  const doneCount = p.modules.filter(moduleDone).length + activeUnits.filter(unitDone).length
+  const total = p.modules.length + activeUnits.length
   const pct = total ? (doneCount / total) * 100 : 0
-  const nextUnit = p.units.find(u => !unitDone(u))
+  const recommended = placement && placement.unitId !== p.units[0]?.id ? placement.unitId : null
+  const nextUnit = (doneCount === 0 && recommended ? p.units.find(u => u.id === recommended) : undefined) ?? activeUnits.find(u => !unitDone(u))
   const nextModule = p.modules.find(m => !moduleDone(m))
   const langTag = p.lang === 'ko' ? 'ko' : 'pt-BR'
 
@@ -89,7 +97,7 @@ export default function CourseView(p: Props) {
       </section>
 
       {/* Practice cards */}
-      <section className="mt-6 grid gap-4 sm:grid-cols-2" aria-label="Practice">
+      <section className="mt-6 grid gap-4 sm:grid-cols-2" aria-label="Speaking practice">
         <Link href={`/learn/${p.lang}/pronunciation`} className="card-interactive group flex items-center gap-4 p-5">
           <span className="flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl border border-accent-line bg-accent-soft text-accent" aria-hidden>
             <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round"><rect x="9" y="3" width="6" height="12" rx="3" /><path d="M5 11a7 7 0 0 0 14 0M12 18v3" /></svg>
@@ -112,6 +120,18 @@ export default function CourseView(p: Props) {
           </span>
           <span className="text-accent transition group-hover:translate-x-1" aria-hidden>→</span>
         </Link>
+      </section>
+
+      {/* Practice tools */}
+      <section className="mt-12" aria-labelledby="practice-h">
+        <div className="mb-4 flex items-end justify-between gap-3">
+          <div>
+            <h2 id="practice-h" className="text-xl font-bold">Practice</h2>
+            <p className="text-sm text-muted">Daily habits that make the lessons stick.</p>
+          </div>
+          <Link href={`/learn/${p.lang}/practice`} className="text-sm font-semibold text-accent hover:underline">Daily goal &amp; settings →</Link>
+        </div>
+        <PracticeCards lang={p.lang} counts={p.practice} />
       </section>
 
       {/* Sounds / script */}
@@ -148,6 +168,8 @@ export default function CourseView(p: Props) {
         <ol className="space-y-3">
           {p.units.map((u, i) => {
             const isDone = ready && unitDone(u)
+            const isSkipped = skipped.has(u.id)
+            const isRecommended = recommended === u.id && !isDone
             const newLevel = i === 0 || p.units[i - 1].level !== u.level
             return (
               <li key={u.id}>
@@ -166,6 +188,8 @@ export default function CourseView(p: Props) {
                     <span className="block font-semibold leading-snug">{u.title}</span>
                     <span lang={langTag} className="line-clamp-2 block text-sm text-muted">{u.subtitle}</span>
                   </span>
+                  {isRecommended && <span className="chip shrink-0 border-accent-line bg-accent-soft text-accent">Recommended start</span>}
+                  {isSkipped && !isDone && <span className="chip shrink-0 border-line-strong bg-surface-2 text-muted">Skipped</span>}
                   <span className="hidden shrink-0 text-xs font-medium text-subtle sm:block">{u.questions} questions</span>
                   <span className="text-accent opacity-0 transition group-hover:translate-x-1 group-hover:opacity-100" aria-hidden>→</span>
                 </Link>

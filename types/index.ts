@@ -151,3 +151,71 @@ export interface UserProgress {
   quizAccuracy: Record<string, number>
   weakTopics: string[]
 }
+
+// ── Practice content (vocabulary decks, listening drills, dialogues) ─────────
+// All of it is plain data keyed by language code, so a new language only needs content files plus a registry entry
+// in content/practice.ts.
+
+/** One flashcard. `id` is globally unique (it is the key in the learner's spaced-repetition state). */
+export interface VocabCard {
+  id: string
+  /** The word or phrase in the target language. */
+  target: string
+  /** Romanization (Korean) or respelling (Portuguese). */
+  respelling: string
+  english: string
+  /** An example sentence in the target language and its English translation. */
+  example: string
+  exampleEnglish: string
+}
+
+export interface VocabDeck {
+  id: string
+  title: string
+  emoji: string
+  level: CEFRLevel
+  description: string
+  cards: VocabCard[]
+}
+
+/** A short sentence for the listening drills. */
+export interface ListeningItem {
+  id: string
+  level: CEFRLevel
+  target: string
+  respelling: string
+  english: string
+}
+
+export interface DialogueLine {
+  speaker: string
+  target: string
+  respelling: string
+  english: string
+}
+
+export interface DialogueQuestion {
+  id: string
+  prompt: string
+  options: string[]
+  correctAnswer: string
+}
+
+/** A short conversation with word glosses (tap a word to see its meaning) and comprehension questions. */
+export interface Dialogue {
+  id: string
+  title: string
+  emoji: string
+  level: CEFRLevel
+  setting: string
+  lines: DialogueLine[]
+  /** token (punctuation stripped, lower-cased) -> short English gloss. Every token in `lines` must have one. */
+  glossary: Record<string, string>
+  questions: DialogueQuestion[]
+}
+
+export interface PracticeContent {
+  decks: VocabDeck[]
+  listening: ListeningItem[]
+  dialogues: Dialogue[]
+}

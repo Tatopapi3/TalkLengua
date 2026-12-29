@@ -7,6 +7,8 @@ import { ThemeToggle } from '@/components/ui/ThemeToggle'
 import { AppNav, TabBarSpacer } from '@/components/ui/AppNav'
 import { AiNotice, FlagTile } from '@/components/ui/bits'
 import { diffSentence, type Seg } from '@/lib/diff'
+import { StrictToggle } from '@/components/practice/StrictToggle'
+import { getSettings } from '@/lib/practice/settings'
 import type { GrammarCorrection, ConversationScenario, Formality } from '@/types'
 
 interface Message {
@@ -153,6 +155,7 @@ export default function ConversationClient({ initialLang }: { initialLang: Lang 
           cefrLevel: 'A1',
           history: base.filter(m => !m.failed).map(m => ({ role: m.role, content: m.content })),
           userMessage: text.trim(),
+          strict: getSettings().strictMode,
         }),
       })
       const data = await res.json()
@@ -253,6 +256,10 @@ export default function ConversationClient({ initialLang }: { initialLang: Lang 
                 </button>
               ))}
             </div>
+          </section>
+
+          <section className="mb-24 md:mb-10" aria-label="Correction strictness">
+            <StrictToggle context="conversation" />
           </section>
 
           <div className="fixed inset-x-0 bottom-16 z-20 border-t border-line bg-bg/90 px-4 py-3 backdrop-blur-xl md:static md:z-auto md:border-0 md:bg-transparent md:p-0 md:backdrop-blur-none">
