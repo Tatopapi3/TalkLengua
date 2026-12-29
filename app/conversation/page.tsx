@@ -1,11 +1,12 @@
 import type { Metadata } from 'next'
+import { isPlayable } from '@/lib/lang'
 import ConversationClient from '@/components/conversation/ConversationClient'
 
 export const metadata: Metadata = { title: 'AI Conversation Partner | TalkLengua' }
 
 export default async function ConversationPage({ searchParams }: { searchParams: Promise<{ lang?: string }> }) {
   const { lang } = await searchParams
-  const initialLang = lang === 'pt' ? 'pt' : 'ko'
+  const initialLang = lang && isPlayable(lang) ? lang : 'ko'
   // key: switching language in the nav remounts the chat, so state never disagrees with the URL
   return <ConversationClient key={initialLang} initialLang={initialLang} />
 }

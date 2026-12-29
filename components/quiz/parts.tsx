@@ -1,4 +1,5 @@
 'use client'
+import { langAttr, langFont } from '@/lib/lang'
 import Link from 'next/link'
 import { useEffect, useRef } from 'react'
 import { SpeakButton } from '@/components/ui/SpeakButton'
@@ -7,7 +8,6 @@ import { ProgressBar, ProgressRing } from '@/components/ui/bits'
 import { ThemeToggle } from '@/components/ui/ThemeToggle'
 
 const LETTERS = ['A', 'B', 'C', 'D', 'E', 'F']
-const langAttr = (lang: string) => (lang === 'ko' ? 'ko' : 'pt-BR')
 
 /** Top bar for lesson / quiz / review screens: back link, title, position, and a thin progress bar. */
 export function QuizTopBar({ backHref, backLabel = 'Back', title, position, total, progress, tone }: {
@@ -48,7 +48,7 @@ export function StreakChip({ streak }: { streak: number }) {
 export function QuestionHeading({ topic, prompt, translation, audio, lang, size = 'lg', hint }: {
   topic: string; prompt: string; translation?: string; audio?: string; lang: string; size?: 'lg' | 'xl'; hint?: string
 }) {
-  const fontCls = lang === 'ko' ? 'font-korean' : ''
+  const fontCls = langFont(lang)
   const speakText = audio ?? prompt
   const lenCls = size === 'xl' ? (prompt.length <= 4 ? 'text-6xl' : prompt.length <= 16 ? 'text-4xl' : 'text-2xl') : 'text-2xl sm:text-[1.7rem]'
   return (
@@ -74,7 +74,7 @@ export function ChoiceGrid({ options, correct, selected, onSelect, lang, wide, o
   optionsAreEnglish?: boolean
 }) {
   const answered = selected !== null
-  const fontCls = lang === 'ko' && !optionsAreEnglish ? 'font-korean' : ''
+  const fontCls = optionsAreEnglish ? '' : langFont(lang)
   useEffect(() => {
     if (answered) return
     const onKey = (e: KeyboardEvent) => {
@@ -132,7 +132,7 @@ export function TextAnswer({ value, onChange, onSubmit, disabled, placeholder, l
 }) {
   const ref = useRef<HTMLInputElement>(null)
   useEffect(() => { if (!disabled) ref.current?.focus() }, [disabled])
-  const fontCls = lang === 'ko' ? 'font-korean' : ''
+  const fontCls = langFont(lang)
   return (
     <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
       <label className="sr-only" htmlFor="answer-input">{label}</label>
@@ -170,7 +170,7 @@ export function FeedbackSheet({ correct, answer, lang, explanation, loading, una
     const t = setTimeout(() => btn.current?.focus(), 200)
     return () => clearTimeout(t)
   }, [])
-  const fontCls = lang === 'ko' ? 'font-korean' : ''
+  const fontCls = langFont(lang)
   return (
     <div
       role="status"

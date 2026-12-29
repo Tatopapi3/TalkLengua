@@ -1,16 +1,9 @@
 'use client'
 
 import { useState, useRef, useCallback } from 'react'
+import { isPlayable, langTag } from '@/lib/lang'
 
-const LANG_CODES: Record<string, string> = {
-  ko: 'ko-KR',
-  pt: 'pt-BR',
-  ru: 'ru-RU',
-  es: 'es-ES',
-  en: 'en-US',
-  fr: 'fr-FR',
-  de: 'de-DE',
-}
+const LANG_CODES: Record<string, string> = { ru: 'ru-RU', en: 'en-US' }
 
 export function useSTT(langCode = 'ko') {
   const [isListening, setIsListening] = useState(false)
@@ -26,7 +19,7 @@ export function useSTT(langCode = 'ko') {
     if (!SR) { setError('Use Chrome for speech recognition.'); return }
 
     const recognition = new SR()
-    recognition.lang = LANG_CODES[langCode] ?? langCode
+    recognition.lang = isPlayable(langCode) ? langTag(langCode) : (LANG_CODES[langCode] ?? langCode)
     recognition.continuous = true
     recognition.interimResults = true
     transcriptRef.current = ''

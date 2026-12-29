@@ -1,5 +1,6 @@
 'use client'
 
+import { langAttr, type PlayableLang } from '@/lib/lang'
 import { useState, useRef, useEffect } from 'react'
 import { SpeakButton } from '@/components/ui/SpeakButton'
 import { MicButton } from '@/components/ui/MicButton'
@@ -19,7 +20,7 @@ interface Message {
   failed?: boolean
 }
 
-type Lang = 'ko' | 'pt'
+type Lang = PlayableLang
 
 const SCENARIO_BASE: { id: ConversationScenario; label: string; emoji: string }[] = [
   { id: 'introduce_yourself', label: 'Introduce Yourself', emoji: '👋' },
@@ -93,6 +94,102 @@ const CONFIG: Record<Lang, LangConfig> = {
     error: 'Desculpe, ocorreu um erro. Tente de novo.',
     learnHref: '/learn/pt',
   },
+  es: {
+    name: 'Spanish',
+    flag: '🇪🇸',
+    fontCls: '',
+    scenarioDesc: {
+      introduce_yourself: 'Presentarse — tell Claude who you are',
+      order_food: 'Pedir comida — practise at a restaurant in Latin America',
+      ask_directions: 'Pedir direcciones — find your way around the city',
+      make_a_friend: 'Hacer un amigo — casual small talk',
+      at_work: 'En el trabajo — professional Spanish',
+      free_chat: 'Conversación libre — talk about anything',
+    },
+    formality: [
+      { id: 'casual', label: 'Casual', native: 'Informal', description: 'Friends, younger people: tú, relaxed everyday words' },
+      { id: 'polite', label: 'Neutral', native: 'Neutro', description: 'Everyday adult situations: friendly and courteous — recommended' },
+      { id: 'formal', label: 'Formal', native: 'Formal', description: 'usted: work, elders, customers' },
+    ],
+    levelTitle: 'Register (how formal to be)',
+    intro: 'Have a real Latin American Spanish conversation with Claude. Choose a scenario and a register — Claude will answer in Spanish and correct your grammar inline.',
+    emptyHint: "Start the conversation — type or speak in Spanish. Don't worry about accents; Claude will point them out gently.",
+    placeholder: 'Escribe en español... (Type in Spanish)',
+    error: 'Lo siento, ocurrió un error. Inténtalo de nuevo.',
+    learnHref: '/learn/es',
+  },
+  fr: {
+    name: 'French',
+    flag: '🇫🇷',
+    fontCls: '',
+    scenarioDesc: {
+      introduce_yourself: 'Se présenter — tell Claude who you are',
+      order_food: 'Commander à manger — practise at a café or restaurant in France',
+      ask_directions: 'Demander son chemin — find your way around the city',
+      make_a_friend: 'Se faire un ami — casual small talk',
+      at_work: 'Au travail — professional French',
+      free_chat: 'Conversation libre — talk about anything',
+    },
+    formality: [
+      { id: 'casual', label: 'Casual', native: 'Tutoiement', description: 'Friends, younger people: tu, relaxed everyday French' },
+      { id: 'polite', label: 'Polite', native: 'Vouvoiement', description: 'Everyday adult situations: vous — recommended' },
+      { id: 'formal', label: 'Formal', native: 'Formel', description: 'vous with full polite formulas: work, officials' },
+    ],
+    levelTitle: 'Register (how formal to be)',
+    intro: 'Have a real French conversation with Claude. Choose a scenario and a register — Claude will answer in French and correct your grammar inline.',
+    emptyHint: "Start the conversation — type or speak in French. Don't worry about accents; Claude will point them out gently.",
+    placeholder: 'Écrivez en français... (Type in French)',
+    error: "Désolé, une erreur s'est produite. Réessayez.",
+    learnHref: '/learn/fr',
+  },
+  de: {
+    name: 'German',
+    flag: '🇩🇪',
+    fontCls: '',
+    scenarioDesc: {
+      introduce_yourself: 'Sich vorstellen — tell Claude who you are',
+      order_food: 'Essen bestellen — practise at a restaurant in Germany',
+      ask_directions: 'Nach dem Weg fragen — find your way around the city',
+      make_a_friend: 'Freunde finden — casual small talk',
+      at_work: 'Bei der Arbeit — professional German',
+      free_chat: 'Freies Gespräch — talk about anything',
+    },
+    formality: [
+      { id: 'casual', label: 'Casual', native: 'Du', description: 'Friends, younger people: du, relaxed everyday German' },
+      { id: 'polite', label: 'Polite', native: 'Sie', description: 'Everyday adult situations: Sie — recommended' },
+      { id: 'formal', label: 'Formal', native: 'Formell', description: 'Sie with full polite phrases: work, officials' },
+    ],
+    levelTitle: 'Register (how formal to be)',
+    intro: 'Have a real German conversation with Claude. Choose a scenario and a register — Claude will answer in German and correct your grammar inline.',
+    emptyHint: "Start the conversation — type or speak in German. Don't worry about umlauts; Claude will point them out gently.",
+    placeholder: 'Schreiben Sie auf Deutsch... (Type in German)',
+    error: 'Entschuldigung, es ist ein Fehler aufgetreten. Bitte versuchen Sie es noch einmal.',
+    learnHref: '/learn/de',
+  },
+  it: {
+    name: 'Italian',
+    flag: '🇮🇹',
+    fontCls: '',
+    scenarioDesc: {
+      introduce_yourself: 'Presentarsi — tell Claude who you are',
+      order_food: 'Ordinare da mangiare — practise at a restaurant in Italy',
+      ask_directions: 'Chiedere indicazioni — find your way around the city',
+      make_a_friend: 'Fare amicizia — casual small talk',
+      at_work: 'Al lavoro — professional Italian',
+      free_chat: 'Conversazione libera — talk about anything',
+    },
+    formality: [
+      { id: 'casual', label: 'Casual', native: 'Tu', description: 'Friends, younger people: tu, relaxed everyday Italian' },
+      { id: 'polite', label: 'Polite', native: 'Lei', description: 'Everyday adult situations: Lei — recommended' },
+      { id: 'formal', label: 'Formal', native: 'Formale', description: 'Lei with full polite phrases: work, officials' },
+    ],
+    levelTitle: 'Register (how formal to be)',
+    intro: 'Have a real Italian conversation with Claude. Choose a scenario and a register — Claude will answer in Italian and correct your grammar inline.',
+    emptyHint: "Start the conversation — type or speak in Italian. Don't worry about accents; Claude will point them out gently.",
+    placeholder: 'Scrivi in italiano... (Type in Italian)',
+    error: 'Mi dispiace, si è verificato un errore. Riprova.',
+    learnHref: '/learn/it',
+  },
 }
 
 function Diff({ words, kind }: { words: Seg[][]; kind: 'removed' | 'added' }) {
@@ -118,7 +215,7 @@ export default function ConversationClient({ initialLang }: { initialLang: Lang 
   // The language comes from the URL (the nav's language switch remounts this component), so it never changes in place.
   const lang: Lang = initialLang
   const cfg = CONFIG[lang]
-  const langTag = lang === 'ko' ? 'ko' : 'pt-BR'
+  const langTag = langAttr(lang)
   const SCENARIOS = SCENARIO_BASE.map(s => ({ ...s, description: cfg.scenarioDesc[s.id] }))
   const FORMALITY_OPTIONS = cfg.formality
 

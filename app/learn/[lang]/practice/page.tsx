@@ -1,5 +1,6 @@
 import type { Metadata } from 'next'
 import { notFound } from 'next/navigation'
+import { isPlayable } from '@/lib/lang'
 import { LANGUAGES } from '@/content/languages'
 import { getPractice } from '@/content/practice'
 import { AppNav, TabBarSpacer } from '@/components/ui/AppNav'
@@ -16,7 +17,7 @@ export default async function PracticeHub({ params }: { params: Promise<{ lang: 
   const { lang } = await params
   const language = LANGUAGES.find(l => l.code === lang)
   const practice = getPractice(lang)
-  if (!language || !practice || (lang !== 'ko' && lang !== 'pt')) notFound()
+  if (!language || !practice || !isPlayable(lang)) notFound()
   const counts = { decks: practice.decks.length, cards: practice.decks.reduce((n, d) => n + d.cards.length, 0), listening: practice.listening.length, stories: practice.dialogues.length }
   return (
     <div data-lang={lang} className="min-h-screen">

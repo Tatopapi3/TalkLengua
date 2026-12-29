@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react'
+import type { PlayableLang } from '@/lib/lang'
 
 /** Round progress ring (0-100). Draws itself in once; respects reduced motion through the global rule. */
 export function ProgressRing({ value, size = 56, stroke = 6, label, children, tone = 'accent' }: {
@@ -42,10 +43,10 @@ export function LevelChip({ level }: { level: string }) {
 }
 
 /** Flag in a soft tile tinted with the language accent, used the same way on cards, headers and progress. */
-export function FlagTile({ code, flag, size = 'md' }: { code: 'ko' | 'pt'; flag: string; size?: 'sm' | 'md' | 'lg' }) {
+export function FlagTile({ code, flag, size = 'md' }: { code: PlayableLang; flag: string; size?: 'sm' | 'md' | 'lg' }) {
   const dim = size === 'lg' ? 'h-16 w-16 text-4xl rounded-2xl' : size === 'sm' ? 'h-9 w-9 text-xl rounded-xl' : 'h-12 w-12 text-3xl rounded-2xl'
   return (
-    <span className={`inline-flex shrink-0 items-center justify-center border ${dim} ${code === 'ko' ? 'border-ko-line bg-ko-soft' : 'border-pt-line bg-pt-soft'}`} aria-hidden>
+    <span data-lang={code} className={`inline-flex shrink-0 items-center justify-center border border-accent-line bg-accent-soft ${dim}`} aria-hidden>
       {flag}
     </span>
   )

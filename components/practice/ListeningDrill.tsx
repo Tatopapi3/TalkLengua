@@ -1,4 +1,5 @@
 'use client'
+import { LANG_META, langAttr, langFont, type PlayableLang } from '@/lib/lang'
 import Link from 'next/link'
 import { useMemo, useRef, useState } from 'react'
 import type { CEFRLevel, ListeningItem } from '@/types'
@@ -20,7 +21,7 @@ const SLOW = 0.65
 
 function DiffLine({ words, tone, lang }: { words: Seg[][]; tone: 'bad' | 'ok'; lang: string }) {
   return (
-    <p lang={lang === 'ko' ? 'ko' : 'pt-BR'} className={`${lang === 'ko' ? 'font-korean' : ''} text-lg leading-relaxed`}>
+    <p lang={langAttr(lang)} className={`${langFont(lang)} text-lg leading-relaxed`}>
       {words.map((w, i) => (
         <span key={i}>
           {i > 0 ? ' ' : ''}
@@ -33,9 +34,9 @@ function DiffLine({ words, tone, lang }: { words: Seg[][]; tone: 'bad' | 'ok'; l
   )
 }
 
-export default function ListeningDrill({ lang, items, backHref }: { lang: 'ko' | 'pt'; items: ListeningItem[]; backHref: string }) {
-  const fontCls = lang === 'ko' ? 'font-korean' : ''
-  const langTag = lang === 'ko' ? 'ko' : 'pt-BR'
+export default function ListeningDrill({ lang, items, backHref }: { lang: PlayableLang; items: ListeningItem[]; backHref: string }) {
+  const fontCls = langFont(lang)
+  const langTag = langAttr(lang)
   const { settings, update } = useSettings()
   const { speak, isSpeaking } = useTTS(lang)
 
@@ -144,10 +145,10 @@ export default function ListeningDrill({ lang, items, backHref }: { lang: 'ko' |
                   </label>
                 ))}
               </div>
-              {lang === 'pt' && input === 'type' && (
+              {LANG_META[lang].accentForgiving && input === 'type' && (
                 <label className="mt-4 flex cursor-pointer items-center gap-3 text-sm">
                   <input type="checkbox" checked={settings.ignoreAccents} onChange={e => update({ ignoreAccents: e.target.checked })} className="h-5 w-5 accent-[var(--accent)]" />
-                  <span>Forgive missing accents (você / voce). You will still be shown the accents.</span>
+                  <span>Forgive missing accents and umlauts (for example é / e). You will still be shown them.</span>
                 </label>
               )}
             </fieldset>
@@ -228,7 +229,7 @@ export default function ListeningDrill({ lang, items, backHref }: { lang: 'ko' |
               <form onSubmit={e => { e.preventDefault(); checkDictation() }} className="flex flex-col gap-3 sm:flex-row">
                 <label htmlFor="dict" className="sr-only">What you heard</label>
                 <input id="dict" autoFocus value={typed} onChange={e => setTyped(e.target.value)} disabled={!!result} lang={langTag} autoComplete="off" autoCapitalize="off" spellCheck={false}
-                  placeholder={lang === 'ko' ? '한글 or romanization' : 'Type what you hear'}
+                  placeholder={lang === 'ko' ? LANG_META.ko.typePlaceholder : 'Type what you hear'}
                   className={`${fontCls} min-h-14 flex-1 rounded-2xl border-2 border-line-strong bg-sunken px-4 text-lg text-fg placeholder:text-subtle focus:border-accent focus:outline-none disabled:opacity-60`} />
               </form>
             )}

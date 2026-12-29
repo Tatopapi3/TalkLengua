@@ -1,4 +1,5 @@
 'use client'
+import { LANG_META, langAttr, langFont, type PlayableLang } from '@/lib/lang'
 import Link from 'next/link'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import type { VocabCard } from '@/types'
@@ -30,14 +31,14 @@ const GRADE_LABEL: Record<Grade, { label: string; tone: string }> = {
 }
 const SESSION_MAX = 40
 
-interface Props { lang: 'ko' | 'pt'; deckId: string; title: string; cards: VocabCard[]; backHref: string }
+interface Props { lang: PlayableLang; deckId: string; title: string; cards: VocabCard[]; backHref: string }
 
 export default function ReviewSession({ lang, deckId, title, cards, backHref }: Props) {
   const { srs, today, ready } = useSrs()
   const byId = useMemo(() => new Map(cards.map(c => [c.id, c])), [cards])
   const ids = useMemo(() => cards.map(c => c.id), [cards])
-  const fontCls = lang === 'ko' ? 'font-korean' : ''
-  const langTag = lang === 'ko' ? 'ko' : 'pt-BR'
+  const fontCls = langFont(lang)
+  const langTag = langAttr(lang)
 
   const [mode, setMode] = useState<Mode>('flashcard')
   const [phase, setPhase] = useState<'intro' | 'study' | 'done'>('intro')
@@ -251,13 +252,13 @@ export default function ReviewSession({ lang, deckId, title, cards, backHref }: 
 
           {mode === 'type' && (
             <>
-              <p className="eyebrow">Type the {lang === 'ko' ? 'Korean' : 'Portuguese'} for</p>
+              <p className="eyebrow">Type the {LANG_META[lang].name} for</p>
               <p className="mt-4 text-3xl font-bold leading-tight sm:text-4xl">{current.english}</p>
               {!typedResult ? (
                 <form className="mx-auto mt-8 flex max-w-md flex-col gap-3" onSubmit={e => { e.preventDefault(); checkTyped() }}>
                   <label htmlFor="typed" className="sr-only">Your answer</label>
                   <input id="typed" autoFocus value={typed} onChange={e => setTyped(e.target.value)} lang={langTag} autoComplete="off" autoCapitalize="off" spellCheck={false}
-                    placeholder={lang === 'ko' ? '한글 or romanization' : 'Type in Portuguese'}
+                    placeholder={LANG_META[lang].typePlaceholder}
                     className={`${fontCls} min-h-14 rounded-2xl border-2 border-line-strong bg-sunken px-4 text-center text-lg text-fg placeholder:text-subtle focus:border-accent focus:outline-none`} />
                   <button type="submit" disabled={!typed.trim()} className="btn-primary min-h-12">Check</button>
                   <p className="text-xs text-subtle">{lang === 'ko' ? 'No Korean keyboard? The romanization (e.g. annyeonghaseyo) counts too.' : 'Missing accents are forgiven here, but you will be shown them.'}</p>

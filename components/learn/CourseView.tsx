@@ -1,4 +1,5 @@
 'use client'
+import { langAttr, langFont, type PlayableLang } from '@/lib/lang'
 import Link from 'next/link'
 import { useEffect, useState } from 'react'
 import { getProgress } from '@/lib/progress/store'
@@ -10,7 +11,7 @@ export interface SlimModule { id: string; title: string; description: string; qu
 export interface SlimUnit { id: string; title: string; subtitle: string; level: string; questions: number; lessonIds: string[] }
 
 interface Props {
-  lang: 'ko' | 'pt'
+  lang: PlayableLang
   flag: string
   name: string
   nativeName: string
@@ -54,7 +55,7 @@ export default function CourseView(p: Props) {
   const recommended = placement && placement.unitId !== p.units[0]?.id ? placement.unitId : null
   const nextUnit = (doneCount === 0 && recommended ? p.units.find(u => u.id === recommended) : undefined) ?? activeUnits.find(u => !unitDone(u))
   const nextModule = p.modules.find(m => !moduleDone(m))
-  const langTag = p.lang === 'ko' ? 'ko' : 'pt-BR'
+  const tag = langAttr(p.lang)
 
   return (
     <main id="main" className="mx-auto max-w-4xl px-4 pb-8 pt-8 sm:px-6 sm:pt-12">
@@ -69,7 +70,7 @@ export default function CourseView(p: Props) {
                 <h1 className="text-3xl font-bold sm:text-4xl">{p.name}</h1>
                 <span className="chip border-accent-line bg-accent-soft text-accent">{p.levels}</span>
               </div>
-              <p lang={langTag} className={`${p.lang === 'ko' ? 'font-korean' : ''} mt-0.5 text-lg font-medium text-muted`}>{p.nativeName}</p>
+              <p lang={tag} className={`${langFont(p.lang)} mt-0.5 text-lg font-medium text-muted`}>{p.nativeName}</p>
               <p className="mt-3 max-w-xl text-[15px] leading-relaxed text-muted">{p.intro}</p>
             </div>
           </div>
@@ -186,7 +187,7 @@ export default function CourseView(p: Props) {
                   </span>
                   <span className="min-w-0 flex-1">
                     <span className="block font-semibold leading-snug">{u.title}</span>
-                    <span lang={langTag} className="line-clamp-2 block text-sm text-muted">{u.subtitle}</span>
+                    <span lang={tag} className="line-clamp-2 block text-sm text-muted">{u.subtitle}</span>
                   </span>
                   {isRecommended && <span className="chip shrink-0 border-accent-line bg-accent-soft text-accent">Recommended start</span>}
                   {isSkipped && !isDone && <span className="chip shrink-0 border-line-strong bg-surface-2 text-muted">Skipped</span>}

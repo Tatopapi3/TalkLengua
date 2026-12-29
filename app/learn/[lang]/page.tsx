@@ -1,5 +1,6 @@
 import type { Metadata } from 'next'
 import { notFound } from 'next/navigation'
+import { isPlayable } from '@/lib/lang'
 import Link from 'next/link'
 import { LANGUAGES } from '@/content/languages'
 import { AppNav, TabBarSpacer } from '@/components/ui/AppNav'
@@ -21,7 +22,7 @@ export default async function LearnPage({ params }: { params: Promise<{ lang: st
 
   const course = getCourse(lang)
   const practice = getPractice(lang)
-  const accent = lang === 'ko' || lang === 'pt' ? lang : undefined
+  const accent = isPlayable(lang) ? lang : undefined
 
   return (
     <div data-lang={accent} className="min-h-screen">
@@ -54,7 +55,7 @@ export default async function LearnPage({ params }: { params: Promise<{ lang: st
             <div className="mb-4 flex justify-center"><span className="flex h-20 w-20 items-center justify-center rounded-3xl border border-line bg-surface-2 text-5xl" aria-hidden>{language.flag}</span></div>
             <h1 className="text-2xl font-bold">{language.name} is coming later</h1>
             <p className="mx-auto mt-2 max-w-md text-sm text-muted">
-              Korean and Portuguese are playable now, with lessons, pronunciation practice and an AI conversation partner.
+              Korean, Portuguese, Spanish, French, German and Italian are playable now, with lessons, pronunciation practice and an AI conversation partner.
             </p>
             <div className="mt-6 flex flex-wrap justify-center gap-3">
               <Link href="/learn/ko" className="btn-primary" data-lang="ko"><FlagTile code="ko" flag="🇰🇷" size="sm" /> Learn Korean</Link>

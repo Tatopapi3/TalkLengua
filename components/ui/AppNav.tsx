@@ -4,13 +4,10 @@ import { usePathname } from 'next/navigation'
 import { Brand } from './Brand'
 import { ThemeToggle } from './ThemeToggle'
 import { useLangDue } from '@/lib/srs/useLangDue'
+import { LanguageSwitcher } from './LanguageSwitcher'
+import type { PlayableLang } from '@/lib/lang'
 
-type Lang = 'ko' | 'pt'
-
-const LANGS: { code: Lang; flag: string; label: string }[] = [
-  { code: 'ko', flag: '🇰🇷', label: 'Korean' },
-  { code: 'pt', flag: '🇧🇷', label: 'Portuguese' },
-]
+type Lang = PlayableLang
 
 const ICONS = {
   learn: 'M4 5.5A2.5 2.5 0 0 1 6.5 3H20v15H6.5A2.5 2.5 0 0 0 4 20.5zM4 20.5A2.5 2.5 0 0 0 6.5 23H20v-5',
@@ -73,22 +70,7 @@ export function AppNav({ lang, switcher = true }: { lang?: Lang; switcher?: bool
           </nav>
           <div className="flex items-center gap-2">
             {lang && switcher && (
-              <div className="flex rounded-full border border-line-strong bg-surface p-0.5" role="group" aria-label="Language">
-                {LANGS.map(l => (
-                  <Link
-                    key={l.code}
-                    href={switchHref(pathname, l.code)}
-                    aria-current={l.code === lang ? 'true' : undefined}
-                    aria-label={l.label}
-                    className={`flex h-9 items-center gap-1.5 rounded-full px-3 text-sm font-semibold transition ${
-                      l.code === lang ? (l.code === 'ko' ? 'bg-ko-solid text-white' : 'bg-pt-solid text-white') : 'text-muted hover:text-fg'
-                    }`}
-                  >
-                    <span aria-hidden>{l.flag}</span>
-                    <span className="hidden sm:inline">{l.label}</span>
-                  </Link>
-                ))}
-              </div>
+              <LanguageSwitcher current={current} hrefFor={to => switchHref(pathname, to)} />
             )}
             <ThemeToggle />
           </div>

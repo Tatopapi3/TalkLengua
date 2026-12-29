@@ -3,6 +3,7 @@ import { NextRequest, NextResponse } from 'next/server'
 import { z } from 'zod'
 import type { GrammarCorrection } from '@/types'
 import { clientIp, rateLimit, tooManyRequests } from '@/lib/apiGuard'
+import { LATIN_PROMPTS } from '@/lib/prompts'
 
 const client = new Anthropic()
 
@@ -56,8 +57,9 @@ export async function POST(req: NextRequest) {
     const { languageCode, scenario, formality, cefrLevel, history, userMessage, strict } = parsed.data
 
     const scenarioLabel = SCENARIO_LABELS[scenario] ?? scenario
+    const latin = LATIN_PROMPTS[languageCode]
     const formalityDesc =
-      languageCode === 'ko' ? KOREAN_FORMALITY[formality] : languageCode === 'pt' ? PORTUGUESE_REGISTER[formality] : formality
+      languageCode === 'ko' ? KOREAN_FORMALITY[formality] : languageCode === 'pt' ? PORTUGUESE_REGISTER[formality] : latin ? latin.registers[formality] : formality
 
     // Strict mode (opt-in) makes the partner a demanding corrector instead of a forgiving one.
     const strictRules = strict
@@ -119,6 +121,33 @@ Rules:
 5. Correct real mistakes: gender and number agreement, ser vs estar, verb endings, contractions (no/na/do/da/ao/à), word order. If the only problem is missing accents (for example "voce" for "você"), include one gentle correction for it.
 6. Never break character in the Portuguese response. Put all English in the corrections JSON only.
 7. If the learner writes mostly in English, answer in very simple Portuguese and gently invite them to try in Portuguese.`
+      : latin
+      ? `You are a friendly ${latin.name} conversation partner (${latin.variety}). The learner is at CEFR level ${cefrLevel}.
+
+Scenario: ${scenarioLabel}
+Register: ${formalityDesc}
+
+Rules:
+1. Respond naturally in ${latin.name}, strictly matching the register above. Avoid: ${latin.avoid}.
+2. Keep responses to 1–3 short sentences, with vocabulary and grammar suited to the learner's level — this is a conversation, not a lecture. End with a simple question when it helps the conversation continue.
+3. After your ${latin.name} response, return a JSON block with this exact format:
+
+\`\`\`json
+{
+  "corrections": [
+    {
+      "original": "the learner's exact phrase that was wrong",
+      "corrected": "the correct ${latin.name} phrase",
+      "explanation": "one English sentence explaining the rule"
+    }
+  ]
+}
+\`\`\`
+
+4. If the learner's message had no errors, return \`"corrections": []\`.
+5. Correct real mistakes: ${latin.mistakes}. If the only problem is missing accents or special letters, include one gentle correction for it.
+6. Never break character in the ${latin.name} response. Put all English in the corrections JSON only.
+7. If the learner writes mostly in English, answer in very simple ${latin.name} and gently invite them to try in ${latin.name}.`
       : `You are a conversation partner. Respond in the target language in 1–3 sentences. Then return a JSON block:
 \`\`\`json
 {"corrections": [{"original": "...", "corrected": "...", "explanation": "..."}]}\`\`\`

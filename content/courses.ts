@@ -5,6 +5,10 @@ import { hangulLessons } from './korean/hangul'
 import { koreanGrammarUnits } from './korean/grammar'
 import { pronunciationQuests as koreanQuests } from './korean/pronunciation'
 import { portugueseGrammarUnits, portugueseSoundLessons, portuguesePronunciationQuests } from './portuguese'
+import { spanishGrammarUnits, spanishSoundLessons, spanishQuests } from './spanish'
+import { frenchGrammarUnits, frenchSoundLessons, frenchQuests } from './french'
+import { germanGrammarUnits, germanSoundLessons, germanQuests } from './german'
+import { italianGrammarUnits, italianSoundLessons, italianQuests } from './italian'
 
 export interface Course {
   code: LanguageCode
@@ -73,9 +77,89 @@ const portuguese: Course = {
   conversationHref: '/conversation?lang=pt',
 }
 
-export const COURSES: Partial<Record<LanguageCode, Course>> = { ko: korean, pt: portuguese }
+const spanish: Course = {
+  code: 'es',
+  soundLessons: spanishSoundLessons,
+  soundsPath: 'sounds',
+  grammarUnits: spanishGrammarUnits,
+  pronunciationQuests: spanishQuests,
+  ui: {
+    intro:
+      'Start with the sounds: Spanish has just five pure vowels and spelling you can trust once you know a few rules. Then work through the grammar units in order, practise out loud, and chat with the AI partner. Everything here is Latin American Spanish.',
+    soundsBadge: 'START HERE',
+    soundsHeading: 'Sounds & Spelling',
+    soundsBlurb: 'Four short modules: vowels, tricky consonants, the rolled r and stress. Recommended first, but nothing is locked.',
+    soundIcons: ['🔤', '🔡', '🌀', '📍'],
+    pronunciationBlurb: 'Speak Spanish words out loud — the app listens and scores you',
+    comingUnits: 0,
+    comingNext: 'The past tense (pretérito), more verbs and A2 units on food, travel and daily life.',
+  },
+  conversationHref: '/conversation?lang=es',
+}
 
-export const COURSE_LIST: Course[] = [korean, portuguese]
+const french: Course = {
+  code: 'fr',
+  soundLessons: frenchSoundLessons,
+  soundsPath: 'sounds',
+  grammarUnits: frenchGrammarUnits,
+  pronunciationQuests: frenchQuests,
+  ui: {
+    intro:
+      'Start with the sounds: French spelling hides a lot of silent letters, but the rules are regular once you know the vowels, the nasal sounds and liaison. Then work through the grammar units in order, practise out loud, and chat with the AI partner. Everything here is French as spoken in France.',
+    soundsBadge: 'START HERE',
+    soundsHeading: 'Sounds & Spelling',
+    soundsBlurb: 'Four short modules: vowels, nasal vowels, consonants and the r, and silent letters with liaison. Recommended first, but nothing is locked.',
+    soundIcons: ['🔤', '👃', '🔡', '🔗'],
+    pronunciationBlurb: 'Speak French words out loud — the app listens and scores you',
+    comingUnits: 0,
+    comingNext: 'The passé composé, more verbs and A2 units on food, travel and daily life.',
+  },
+  conversationHref: '/conversation?lang=fr',
+}
+
+const german: Course = {
+  code: 'de',
+  soundLessons: germanSoundLessons,
+  soundsPath: 'sounds',
+  grammarUnits: germanGrammarUnits,
+  pronunciationQuests: germanQuests,
+  ui: {
+    intro:
+      'Start with the sounds: German is spelled much as it is pronounced once you know the umlauts, the two ch sounds and a handful of letters that change (w, v, z, j, s). Then work through the grammar units in order, practise out loud, and chat with the AI partner. Everything here is Standard German.',
+    soundsBadge: 'START HERE',
+    soundsHeading: 'Sounds & Spelling',
+    soundsBlurb: 'Four short modules: vowels and umlauts, ch and sch, letters that change sound, and length with word endings. Recommended first, but nothing is locked.',
+    soundIcons: ['🔤', '🔡', '🔀', '🥁'],
+    pronunciationBlurb: 'Speak German words out loud — the app listens and scores you',
+    comingUnits: 0,
+    comingNext: 'The dative case, the perfect tense and A2 units on food, travel and daily life.',
+  },
+  conversationHref: '/conversation?lang=de',
+}
+
+const italian: Course = {
+  code: 'it',
+  soundLessons: italianSoundLessons,
+  soundsPath: 'sounds',
+  grammarUnits: italianGrammarUnits,
+  pronunciationQuests: italianQuests,
+  ui: {
+    intro:
+      'Start with the sounds: Italian is spelled almost exactly as it sounds once you know soft and hard c and g, a few letter pairs (gn, gl, sc) and double consonants. Then work through the grammar units in order, practise out loud, and chat with the AI partner. Everything here is Standard Italian.',
+    soundsBadge: 'START HERE',
+    soundsHeading: 'Sounds & Spelling',
+    soundsBlurb: 'Four short modules: vowels and stress, soft and hard c and g, letters like gn and gl, and double consonants. Recommended first, but nothing is locked.',
+    soundIcons: ['🔤', '🔡', '🔀', '✌️'],
+    pronunciationBlurb: 'Speak Italian words out loud — the app listens and scores you',
+    comingUnits: 0,
+    comingNext: 'The passato prossimo, more verbs and A2 units on food, travel and daily life.',
+  },
+  conversationHref: '/conversation?lang=it',
+}
+
+export const COURSES: Partial<Record<LanguageCode, Course>> = { ko: korean, pt: portuguese, es: spanish, fr: french, de: german, it: italian }
+
+export const COURSE_LIST: Course[] = [korean, portuguese, spanish, french, german, italian]
 
 export function getCourse(code: string): Course | undefined {
   return COURSES[code as LanguageCode]

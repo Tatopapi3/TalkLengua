@@ -1,4 +1,5 @@
 'use client'
+import type { PlayableLang } from '@/lib/lang'
 import Link from 'next/link'
 import { allCardIds, getPractice } from '@/content/practice'
 import { useSrs } from '@/lib/srs/store'
@@ -9,7 +10,7 @@ import { ProgressBar } from '@/components/ui/bits'
 const DAY = ['S', 'M', 'T', 'W', 'T', 'F', 'S']
 
 /** Vocabulary, listening and story numbers for the progress page. */
-export function PracticeStats({ lang }: { lang: 'ko' | 'pt' }) {
+export function PracticeStats({ lang }: { lang: PlayableLang }) {
   const { srs, today, ready } = useSrs()
   const progress = useProgress()
   const ids = allCardIds(lang)

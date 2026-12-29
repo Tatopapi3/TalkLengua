@@ -1,5 +1,6 @@
 'use client'
 
+import { langAttr } from '@/lib/lang'
 import { notFound } from 'next/navigation'
 import { useState, use } from 'react'
 import { getCourse } from '@/content/courses'
@@ -110,7 +111,7 @@ export default function UnitPage({ params }: { params: Promise<{ lang: string; u
     }
   }
 
-  const langTag = lang === 'ko' ? 'ko' : 'pt-BR'
+  const langTag = langAttr(lang)
 
   if (done) {
     return (

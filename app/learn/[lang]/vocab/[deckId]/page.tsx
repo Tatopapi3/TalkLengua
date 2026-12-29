@@ -1,5 +1,6 @@
 import type { Metadata } from 'next'
 import { notFound } from 'next/navigation'
+import { isPlayable } from '@/lib/lang'
 import { LANGUAGES } from '@/content/languages'
 import { allCards, getDeck, getPractice } from '@/content/practice'
 import ReviewSession from '@/components/practice/ReviewSession'
@@ -13,7 +14,7 @@ export async function generateMetadata({ params }: { params: Promise<{ lang: str
 
 export default async function DeckPage({ params }: { params: Promise<{ lang: string; deckId: string }> }) {
   const { lang, deckId } = await params
-  if (!getPractice(lang) || (lang !== 'ko' && lang !== 'pt')) notFound()
+  if (!getPractice(lang) || !isPlayable(lang)) notFound()
   const deck = deckId === 'due' ? undefined : getDeck(lang, deckId)
   if (deckId !== 'due' && !deck) notFound()
   const cards = deck ? deck.cards : allCards(lang)

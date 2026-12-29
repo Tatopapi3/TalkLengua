@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from 'react'
 import Link from 'next/link'
+import { LANG_META, type PlayableLang } from '@/lib/lang'
 import { getProgress, getWeakTopics, getAccuracy } from '@/lib/progress/store'
 import { getDayStreak, getLast7Days } from '@/lib/progress/stats'
 import { COURSE_LIST, getCourse } from '@/content/courses'
@@ -12,7 +13,7 @@ import { PracticeStats } from '@/components/practice/PracticeStats'
 import { useSrs } from '@/lib/srs/store'
 
 export default function ProgressPage() {
-  const [lang, setLang] = useState<'ko' | 'pt'>('ko')
+  const [lang, setLang] = useState<PlayableLang>('ko')
   const [xp, setXp] = useState(0)
   const [completedLessons, setCompletedLessons] = useState<string[]>([])
   const [accuracy, setAccuracy] = useState(0)
@@ -65,7 +66,7 @@ export default function ProgressPage() {
               <FlagTile code={lang} flag={language.flag} size="md" /> {language.name}
             </h1>
           </div>
-          <div className="inline-flex rounded-full border border-line-strong bg-surface p-1 text-sm" role="tablist" aria-label="Language">
+          <div className="inline-flex flex-wrap rounded-3xl border border-line-strong bg-surface p-1 text-sm" role="tablist" aria-label="Language">
             {COURSE_LIST.map(c => {
               const l = LANGUAGES.find(x => x.code === c.code)!
               const on = lang === c.code
@@ -74,10 +75,11 @@ export default function ProgressPage() {
                   key={c.code}
                   role="tab"
                   aria-selected={on}
-                  onClick={() => setLang(c.code as 'ko' | 'pt')}
-                  className={`flex min-h-10 items-center gap-1.5 rounded-full px-4 font-semibold transition ${on ? (c.code === 'ko' ? 'bg-ko-solid text-white' : 'bg-pt-solid text-white') : 'text-muted hover:text-fg'}`}
+                  onClick={() => setLang(c.code as PlayableLang)}
+                  data-lang={c.code}
+                  className={`flex min-h-10 items-center gap-1.5 rounded-full px-3 font-semibold transition sm:px-4 ${on ? 'bg-accent-solid text-white' : 'text-muted hover:text-fg'}`}
                 >
-                  <span aria-hidden>{l.flag}</span> {l.name}
+                  <span aria-hidden>{l.flag}</span> <span className="hidden sm:inline">{l.name}</span><span className="sr-only sm:hidden">{l.name}</span>
                 </button>
               )
             })}
@@ -157,7 +159,7 @@ export default function ProgressPage() {
               <ul className="mt-5 flex flex-wrap gap-1.5" aria-label="Unit map">
                 {course.soundLessons.map(l => (
                   <li key={l.id} title={l.title} className={`flex h-7 min-w-7 items-center justify-center rounded-lg border px-1.5 text-[11px] font-bold ${completedLessons.includes(l.id) ? 'border-ok-line bg-ok-soft text-ok' : 'border-line bg-surface-2 text-subtle'}`}>
-                    <span className="sr-only">{l.title}: {completedLessons.includes(l.id) ? 'done' : 'not done'}</span><span aria-hidden>{lang === 'ko' ? 'ㄱ' : 'ã'}</span>
+                    <span className="sr-only">{l.title}: {completedLessons.includes(l.id) ? 'done' : 'not done'}</span><span aria-hidden>{LANG_META[lang].glyph}</span>
                   </li>
                 ))}
                 <li aria-hidden className="mx-1 w-px self-stretch bg-line" />

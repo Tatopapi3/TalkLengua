@@ -1,6 +1,6 @@
 export type CEFRLevel = 'A1' | 'A2' | 'B1' | 'B2'
 
-export type LanguageCode = 'ko' | 'pt' | 'ru' | 'es' | 'en' | 'fr' | 'de'
+export type LanguageCode = 'ko' | 'pt' | 'ru' | 'es' | 'en' | 'fr' | 'de' | 'it'
 
 export type Formality = 'casual' | 'polite' | 'formal'
 
