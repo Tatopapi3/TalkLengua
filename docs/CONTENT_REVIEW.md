@@ -37,6 +37,54 @@ Romanization follows the app's existing convention: syllables joined by hyphens 
 - **Homographs** that appear as separate cards on purpose: 일 (one, Sino-Korean / work), 이 (two / this), 눈 (eye / snow),
   배 (stomach / pear / ship), 차 (tea / car). The English side states the meaning used.
 
+## Spanish (Latin American), French, German, Italian
+
+These four A1 courses were drafted with AI assistance, checked by script for structure only, and have **not** been reviewed by
+native speakers. They also include sounds modules, grammar units and pronunciation quests (`content/<language>/sounds.ts`,
+`grammar.ts`, `quests.ts`), which are plain text like the practice content. Card ids look like `es-v-food-07`, question ids
+like `fr-q-04-2`, quest words like `de-vowels` (word order), and dialogue questions like `it-family` / `family-q2`.
+
+### Spanish (neutral Latin American)
+
+- **Variety choices.** Seseo (z and c before e/i = "s"), ll = "y", `ustedes` instead of `vosotros`. Word choices that vary by
+  country: `carro` (also auto, coche), `jugo` (zumo), `computadora`, `dormitorio` (recámara in Mexico), `cuadra` (block), `pesos`
+  as the currency in examples, `Gire` / `Siga recto` (turn / go straight) in directions.
+- **Respellings.** `KHOH-behn` (joven), the rolled r written as `rr`, `BAYN-teh` (veinte): approximations for English speakers.
+- **Register wording** in the conversation prompt: whether "Neutral" should use tú or usted by default in your region.
+
+### French (France)
+
+- **Respelling system.** Capitals mark the stressed (last) syllable of a word or phrase; `ü` for the French u, `euh` for eu,
+  `~` for nasal vowels, `zh`, `sh`. Please check the nasal respellings (`A~`, `UH~`, `AH~`, `OH~`) and liaison examples.
+- **Spelling.** `soeur` and `oeuf` are written without the ligature (œ) so they are easy to type; accepted when accents are forgiven.
+- **Typography.** Question marks are attached to the last word (no space before them), which is not the French print convention.
+- **Phrases to confirm:** `Cela fait cinq euros`, `bon marché` (cheap), `la monnaie` (change), `Vous désirez?`, `à bientôt`;
+  `Enchanté / Enchantée` gender in dialogues; `il est médecin` (no article after a profession).
+
+### German
+
+- **Respelling system.** `hy` = ich-sound, `kh` = ach-sound, `ü` and `ö` for the rounded vowels, `v`/`f` for w/v, final devoicing
+  written out (`TAHK`, `HOONT`). Check `IHHY`, `REHHY-noong`, `MÖHY-teh` and the `-er` ending written as `-ah`.
+- **Word choices:** `Samstag` (north-east Germany also says Sonnabend), `Brötchen` (regional: Semmel, Schrippe), `Handy`,
+  `das Mittagessen`, `die Rechnung` (check: Rechnung vs Zahlen please at the table).
+- **Teaching choices to confirm:** `halb vier` explained as 3:30; age with `sein` (`Ich bin zwanzig Jahre alt`); only the nominative
+  and accusative are taught; the explanation of `weil` sending the verb to the end.
+- **Quiz wording:** capital letters are required in the explanations but quiz answers ignore case.
+
+### Italian
+
+- **Open and closed e / o** are not distinguished in the respellings (`eh`, `oh`). Please confirm that is acceptable for A1.
+- **z** is respelled `ts` or `dz` per word (`PEET-tsah`, `DZEH-roh`); please check the words where it varies (`zio`, `pranzo`).
+- **Phrases to confirm:** `Ne ha un'altra?` (do you have another one), `Vada sempre dritto` / `Giri a sinistra` (formal commands),
+  `Va bene`, `commessa`, `cornetto` (regional: brioche), `i soldi` vs `il denaro`, `quarant'anni`.
+- **Grammar notes:** article rules (il / lo / l' / la), `-isc-` verbs, and the merged prepositions (al, nel, del, dal).
+
+### Across all four
+
+- Listening sentences and dialogues are deliberately simple; some (for example `Quanto costa questa camicia?`) sound more
+  textbook than spoken.
+- Quiz answers for `fill` and `reorder` are accent-sensitive in the lessons (accent forgiveness exists only in the practice tools).
+
 ## What was and was not checked
 
 - Checked by script: every card, sentence and dialogue line is present; ids are unique; every word in a dialogue has a gloss;
