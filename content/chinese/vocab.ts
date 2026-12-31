@@ -257,4 +257,21 @@ export const chineseDecks = parseDecks('zh', `
 太阳 | tàiyáng | sun | 太阳出来了。 | The sun has come out.
 狗 | gǒu | dog | 我有一只狗。 | I have a dog.
 猫 | māo | cat | 我妹妹喜欢猫。 | My younger sister likes cats.
+
+## colors | Colours & Describing | 🎨 | A1 | Colours and a few words for how things look
+颜色 | yánsè | colour | 你喜欢什么颜色？ | What colour do you like?
+红色 | hóngsè | red | 她喜欢红色。 | She likes red.
+蓝色 | lánsè | blue | 天是蓝色的。 | The sky is blue.
+白色 | báisè | white | 我有一件白色的衣服。 | I have a white piece of clothing.
+黑色 | hēisè | black | 他的包是黑色的。 | His bag is black.
+黄色 | huángsè | yellow | 这朵花是黄色的。 | This flower is yellow.
+绿色 | lǜsè | green | 我喜欢绿色的茶。 | I like green tea.
+棕色 | zōngsè | brown | 这只狗是棕色的。 | This dog is brown.
+粉色 | fěnsè | pink | 妹妹喜欢粉色。 | My younger sister likes pink.
+橙色 | chéngsè | orange | 这是橙色的。 | This is orange.
+紫色 | zǐsè | purple | 她有一个紫色的包。 | She has a purple bag.
+灰色 | huīsè | grey | 今天的天是灰色的。 | The sky is grey today.
+金色 | jīnsè | gold | 他有一块金色的表。 | He has a gold watch.
+亮 | liàng | bright | 这个房间很亮。 | This room is bright.
+暗 | àn | dark | 这里很暗。 | It is dark here.
 `)

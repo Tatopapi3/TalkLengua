@@ -43,16 +43,10 @@ export default function StrokeOrder({ lang, char, reading, meaning, onClose }: {
 
   const stopTimer = () => { if (timer.current) { clearInterval(timer.current); timer.current = null } }
 
-  useEffect(() => {
-    let alive = true
-    setData(null); setFailed(false)
-    loadStrokes(lang, char).then(d => { if (alive) setData(d) }).catch(() => { if (alive) setFailed(true) })
-    return () => { alive = false; stopTimer() }
-  }, [lang, char])
-
   const n = data?.strokes.length ?? 0
 
-  const play = useCallback(() => {
+  // Draws the first `count` strokes one by one (one every 850 ms), restarting the animation.
+  const play = useCallback((count: number) => {
     stopTimer()
     setRunId(r => r + 1)
     setStep(0)
@@ -60,22 +54,23 @@ export default function StrokeOrder({ lang, char, reading, meaning, onClose }: {
     timer.current = setInterval(() => {
       k++
       setStep(k)
-      if (k >= n) stopTimer()
+      if (k >= count) stopTimer()
     }, 850)
-  }, [n])
+  }, [])
 
-  // Start playing as soon as the data arrives (and whenever the character changes).
+  // The parent keys this component by character, so a new character is a fresh mount: load, then play.
   useEffect(() => {
-    if (data && mode === 'watch') play()
-    return stopTimer
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [data, mode])
+    let alive = true
+    loadStrokes(lang, char).then(d => { if (alive) { setData(d); play(d.strokes.length) } }).catch(() => { if (alive) setFailed(true) })
+    return () => { alive = false; stopTimer() }
+  }, [lang, char, play])
 
   function reset(next: Mode) {
     stopTimer()
     setMode(next); setDone(0); setActive(null); setMisses(0); setAssisted(false); setFinished(false)
     setMessage(next === 'watch' ? '' : 'Draw the first stroke.')
     setStep(0)
+    if (next === 'watch' && data) play(data.strokes.length)
   }
 
   function toBox(e: React.PointerEvent): Pt {
@@ -195,7 +190,7 @@ export default function StrokeOrder({ lang, char, reading, meaning, onClose }: {
       <div className="mt-3 flex flex-wrap items-center justify-center gap-2">
         {mode === 'watch' ? (
           <>
-            <button type="button" onClick={play} disabled={!data} className="btn-primary h-10 px-4 text-sm">▶ Play again</button>
+            <button type="button" onClick={() => data && play(data.strokes.length)} disabled={!data} className="btn-primary h-10 px-4 text-sm">▶ Play again</button>
             <button type="button" onClick={() => { stopTimer(); setStep(s => Math.min(n, s + 1)) }} disabled={!data || step >= n} className="btn-secondary h-10 px-4 text-sm">Next stroke</button>
           </>
         ) : (

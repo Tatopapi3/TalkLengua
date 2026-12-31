@@ -256,4 +256,21 @@ export const japaneseDecks = parseDecks('ja', `
 ねこ | neko | cat | ねこが います。 | There is a cat.
 とり | tori | bird | とりが とんでいます。 | A bird is flying.
 ほし | hoshi | star | ほしが みえます。 | I can see the stars.
+
+## colors | Colours & Describing | 🎨 | A1 | Colours and a few words for how things look
+いろ | iro | colour | すきな いろは なんですか。 | What is your favourite colour?
+あか | aka | red | あかい くるまです。 | It is a red car.
+あお | ao | blue | そらが あおいです。 | The sky is blue.
+しろ | shiro | white | しろい シャツを かいます。 | I buy a white shirt.
+くろ | kuro | black | くろい くつを はきます。 | I wear black shoes.
+きいろ | kiiro | yellow | きいろい はなです。 | It is a yellow flower.
+みどり | midori | green | みどりの おちゃを のみます。 | I drink green tea.
+ちゃいろ | chairo | brown | ちゃいろの かばんです。 | It is a brown bag.
+ピンク | pinku | pink | ピンクの ふくが すきです。 | I like pink clothes.
+オレンジ | orenji | orange | オレンジの ジュースを ください。 | Orange juice, please.
+むらさき | murasaki | purple | むらさきの はなが きれいです。 | The purple flowers are pretty.
+はいいろ | haiiro | grey | はいいろの そらです。 | It is a grey sky.
+あかるい | akarui | bright | あかるい へやです。 | It is a bright room.
+くらい | kurai | dark | この へやは くらいです。 | This room is dark.
+ひろい | hiroi | wide, spacious | ひろい こうえんです。 | It is a spacious park.
 `)
