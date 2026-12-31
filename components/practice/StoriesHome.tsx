@@ -1,11 +1,12 @@
 'use client'
+import type { PlayableLang } from '@/lib/lang'
 import Link from 'next/link'
 import { LevelChip } from '@/components/ui/bits'
 import { useProgress } from '@/lib/progress/useProgress'
 
 export interface SlimStory { id: string; title: string; emoji: string; level: string; setting: string; lines: number; questions: number }
 
-export default function StoriesHome({ lang, name, stories }: { lang: 'ko' | 'pt'; name: string; stories: SlimStory[] }) {
+export default function StoriesHome({ lang, name, stories }: { lang: PlayableLang; name: string; stories: SlimStory[] }) {
   const done = useProgress()?.stories ?? {}
   const finished = stories.filter(s => done[`${lang}:${s.id}`]).length
   return (

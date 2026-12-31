@@ -1,6 +1,7 @@
 import Link from 'next/link'
 import { COURSES } from '@/content/courses'
 import { LATER_LANGUAGES } from '@/content/languages'
+import { LANG_META, MORE_LANGS } from '@/lib/lang'
 import { AppNav, TabBarSpacer } from '@/components/ui/AppNav'
 import { FlagTile, ProgressRing } from '@/components/ui/bits'
 import { diffSentence } from '@/lib/diff'
@@ -42,7 +43,7 @@ const STEPS = [
 ]
 
 const FEATURES = [
-  { icon: 'M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z', title: 'AI conversation practice', desc: 'Real scenarios: ordering food, making friends, work. Choose Korean or Portuguese, pick how formal to be, and get grammar corrections inline.', href: '/conversation', cta: 'Start talking' },
+  { icon: 'M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z', title: 'AI conversation practice', desc: 'Real scenarios: ordering food, making friends, work. Choose Korean or Portuguese (or Spanish, French, German, Italian), pick how formal to be, and get grammar corrections inline.', href: '/conversation', cta: 'Start talking' },
   { icon: 'M12 15a3 3 0 0 0 3-3V6a3 3 0 0 0-6 0v6a3 3 0 0 0 3 3zM6 11v1a6 6 0 0 0 12 0v-1M12 18v3', title: 'Pronunciation quests', desc: 'Say words out loud and get scored with a tip. Hangul in Korean; nasal vowels, lh/nh and the Brazilian r in Portuguese.', href: '/learn/pt/pronunciation', cta: 'Try a quest' },
   { icon: 'M4 20V10M10 20V4M16 20v-7M22 20H2', title: 'Progress you can see', desc: 'XP, accuracy and course completion per language, plus a review queue for the questions you keep missing.', href: '/progress', cta: 'View progress' },
 ]
@@ -152,9 +153,44 @@ export default function HomePage() {
               </article>
             ))}
           </div>
-          <p className="mt-5 text-center text-sm text-subtle">
-            Coming later: {LATER_LANGUAGES.map(l => `${l.flag} ${l.name}`).join(' · ')}
-          </p>
+        </section>
+
+        {/* Second tier: more languages */}
+        <section className="mx-auto max-w-5xl px-4 pb-6 pt-8 sm:px-6" aria-labelledby="more-h">
+          <div className="flex flex-wrap items-end justify-between gap-2">
+            <div>
+              <p className="eyebrow">More languages</p>
+              <h2 id="more-h" className="mt-1 text-xl font-bold">Also on TalkLengua</h2>
+            </div>
+            <p className="max-w-sm text-xs text-subtle">Beginner (A1) courses with sounds, grammar, flashcards, listening and AI conversation. Content is AI-drafted and still under review.</p>
+          </div>
+          <ul className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+            {MORE_LANGS.map(code => {
+              const m = LANG_META[code]
+              const c = COURSES[code]
+              if (!c) return null
+              return (
+                <li key={code} data-lang={code}>
+                  <Link href={`/learn/${code}`} className="card-interactive flex h-full flex-col gap-2 p-4">
+                    <span className="flex items-center gap-3">
+                      <FlagTile code={code} flag={m.flag} size="sm" />
+                      <span>
+                        <span className="block font-bold leading-tight">{m.name}</span>
+                        <span lang={m.tag} className="block text-xs text-muted">{m.native}</span>
+                      </span>
+                      <span className="chip ml-auto self-start border-accent-line bg-accent-soft text-accent">A1</span>
+                    </span>
+                    <span className="text-xs text-subtle">{c.soundLessons.length} sound modules · {c.grammarUnits.length} grammar units · {c.pronunciationQuests.length} quests</span>
+                  </Link>
+                </li>
+              )
+            })}
+          </ul>
+          {LATER_LANGUAGES.length > 0 && (
+            <p className="mt-5 text-center text-sm text-subtle">
+              Coming later: {LATER_LANGUAGES.map(l => `${l.flag} ${l.name}`).join(' · ')}
+            </p>
+          )}
         </section>
 
         {/* How it works */}
@@ -194,7 +230,7 @@ export default function HomePage() {
         {/* Features */}
         <section className="mx-auto max-w-5xl px-4 py-16 sm:px-6" aria-labelledby="feat-h">
           <p className="eyebrow text-center">Everything you need</p>
-          <h2 id="feat-h" className="mt-2 text-center text-3xl font-bold">One app. Two languages. Real progress.</h2>
+          <h2 id="feat-h" className="mt-2 text-center text-3xl font-bold">One app. Korean and Portuguese first. Real progress.</h2>
           <div className="mt-10 grid gap-5 md:grid-cols-3">
             {FEATURES.map(f => (
               <div key={f.title} className="card flex flex-col p-6">

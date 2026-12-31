@@ -1,4 +1,5 @@
 'use client'
+import { LANG_META, type PlayableLang } from '@/lib/lang'
 import Link from 'next/link'
 import { LevelChip, ProgressBar } from '@/components/ui/bits'
 import { DailyGoal } from './DailyGoal'
@@ -9,7 +10,7 @@ import { newLeftToday } from '@/lib/srs/state'
 export interface SlimDeck { id: string; title: string; emoji: string; level: string; description: string; cardIds: string[] }
 
 /** The vocabulary landing page: today's work, the daily goal, and every deck with its progress. */
-export default function VocabHome({ lang, name, decks }: { lang: 'ko' | 'pt'; name: string; decks: SlimDeck[] }) {
+export default function VocabHome({ lang, name, decks }: { lang: PlayableLang; name: string; decks: SlimDeck[] }) {
   const { srs, today, ready } = useSrs()
   const allIds = decks.flatMap(d => d.cardIds)
   const due = ready ? dueCount(allIds, srs.cards, today) : 0
@@ -23,7 +24,7 @@ export default function VocabHome({ lang, name, decks }: { lang: 'ko' | 'pt'; na
       <h1 className="mt-2 text-3xl font-bold sm:text-4xl">{name} words</h1>
       <p className="mt-2 max-w-xl text-muted">
         Flashcards on a spaced-repetition schedule: a word you know comes back after longer and longer gaps, a word you miss comes back soon.
-        {lang === 'pt' ? ' Everything is Brazilian Portuguese.' : ''}
+        {` Everything is ${LANG_META[lang].variety}.`}
       </p>
 
       <div className="mt-6 grid gap-4 sm:grid-cols-2">

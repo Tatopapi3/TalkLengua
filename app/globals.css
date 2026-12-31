@@ -34,6 +34,32 @@
   --pt-solid: #047857;
   --pt-soft: rgba(4, 120, 87, 0.09);
   --pt-line: rgba(4, 120, 87, 0.3);
+  /* More languages (second tier): each has its own hue so the accent tells you where you are. AA checked:
+     --x text on white >= 4.5:1, white text on --x-solid >= 4.5:1. */
+  /* Spanish: rose */
+  --es: #be123c;
+  --es-2: #ea580c;
+  --es-solid: #be123c;
+  --es-soft: rgba(190, 18, 60, 0.08);
+  --es-line: rgba(190, 18, 60, 0.3);
+  /* French: cyan */
+  --fr: #0e7490;
+  --fr-2: #4f46e5;
+  --fr-solid: #0e7490;
+  --fr-soft: rgba(14, 116, 144, 0.09);
+  --fr-line: rgba(14, 116, 144, 0.32);
+  /* German: amber */
+  --de: #92400e;
+  --de-2: #374151;
+  --de-solid: #b45309;
+  --de-soft: rgba(180, 83, 9, 0.09);
+  --de-line: rgba(180, 83, 9, 0.32);
+  /* Italian: fuchsia */
+  --it: #a21caf;
+  --it-2: #0f766e;
+  --it-solid: #a21caf;
+  --it-soft: rgba(162, 28, 175, 0.08);
+  --it-line: rgba(162, 28, 175, 0.3);
   /* feedback */
   --ok: #166534;
   --ok-soft: rgba(21, 128, 61, 0.1);
@@ -72,6 +98,26 @@
   --pt-solid: #047857;
   --pt-soft: rgba(74, 222, 128, 0.1);
   --pt-line: rgba(74, 222, 128, 0.32);
+  --es: #fb7185;
+  --es-2: #fdba74;
+  --es-solid: #be123c;
+  --es-soft: rgba(251, 113, 133, 0.12);
+  --es-line: rgba(251, 113, 133, 0.38);
+  --fr: #22d3ee;
+  --fr-2: #a5b4fc;
+  --fr-solid: #0e7490;
+  --fr-soft: rgba(34, 211, 238, 0.1);
+  --fr-line: rgba(34, 211, 238, 0.34);
+  --de: #fbbf24;
+  --de-2: #d1d5db;
+  --de-solid: #b45309;
+  --de-soft: rgba(251, 191, 36, 0.1);
+  --de-line: rgba(251, 191, 36, 0.36);
+  --it: #e879f9;
+  --it-2: #5eead4;
+  --it-solid: #a21caf;
+  --it-soft: rgba(232, 121, 249, 0.11);
+  --it-line: rgba(232, 121, 249, 0.36);
   --ok: #4ade80;
   --ok-soft: rgba(74, 222, 128, 0.1);
   --ok-line: rgba(74, 222, 128, 0.4);
@@ -88,7 +134,7 @@
   color-scheme: dark;
 }
 
-/* The accent follows the language being studied. Pages set data-lang="ko" | "pt";
+/* The accent follows the language being studied. Pages set data-lang="ko" | "pt" | "es" | "fr" | "de" | "it";
    anything else (home, progress) falls back to the Korean accent. */
 :root,
 [data-lang="ko"] {
@@ -104,6 +150,34 @@
   --accent-solid: var(--pt-solid);
   --accent-soft: var(--pt-soft);
   --accent-line: var(--pt-line);
+}
+[data-lang="es"] {
+  --accent: var(--es);
+  --accent-2: var(--es-2);
+  --accent-solid: var(--es-solid);
+  --accent-soft: var(--es-soft);
+  --accent-line: var(--es-line);
+}
+[data-lang="fr"] {
+  --accent: var(--fr);
+  --accent-2: var(--fr-2);
+  --accent-solid: var(--fr-solid);
+  --accent-soft: var(--fr-soft);
+  --accent-line: var(--fr-line);
+}
+[data-lang="de"] {
+  --accent: var(--de);
+  --accent-2: var(--de-2);
+  --accent-solid: var(--de-solid);
+  --accent-soft: var(--de-soft);
+  --accent-line: var(--de-line);
+}
+[data-lang="it"] {
+  --accent: var(--it);
+  --accent-2: var(--it-2);
+  --accent-solid: var(--it-solid);
+  --accent-soft: var(--it-soft);
+  --accent-line: var(--it-line);
 }
 
 @theme inline {
@@ -174,7 +248,7 @@
     overflow-wrap: break-word;
     line-height: 1.55;
   }
-  :where([lang="pt-BR"], [lang="pt"]) {
+  :where([lang="pt-BR"], [lang="pt"], [lang^="es"], [lang^="fr"], [lang^="de"], [lang^="it"]) {
     line-height: 1.5;
     hyphens: auto;
   }

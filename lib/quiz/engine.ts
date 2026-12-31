@@ -1,7 +1,8 @@
 import type { QuizQuestion, QuizAttempt } from '@/types'
 
 export function checkAnswer(question: QuizQuestion, userAnswer: string): boolean {
-  const normalize = (s: string) => s.trim().toLowerCase().replace(/\s+/g, ' ')
+  // curly apostrophes (phone keyboards) count as straight ones: l’ami = l'ami
+  const normalize = (s: string) => s.trim().toLowerCase().replace(/[’‘]/g, "'").replace(/\s+/g, ' ')
   return normalize(userAnswer) === normalize(question.correctAnswer)
 }
 

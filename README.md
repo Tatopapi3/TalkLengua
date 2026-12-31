@@ -43,15 +43,36 @@ Both courses have the same shape: learn the sounds, work through grammar units w
 - **Conversation** in Brazilian Portuguese: the prompt forbids European forms, matches the chosen register, and gives one gentle correction when you only forget an accent.
 - **Scope today**: A1. Next up are the past tense (pretérito perfeito), more verbs and A2 units. The content was written and checked by the developer with AI assistance and has not yet been reviewed by a native speaker; corrections are welcome.
 
-## Also supports (second focus)
+## Also supports (second focus): Spanish, French, German, Italian
 
-Russian, Spanish, English, French and German are registered in `content/languages.ts` (speech language codes, explainer names) and shown as "coming later". They have no lessons yet.
+Four more beginner (A1) courses sit in a "More languages" row on the home page and in the language menu. They have the same shape as Portuguese, so everything you can do in the main two works here too: sounds and spelling modules, ten grammar units with quizzes, pronunciation quests, flashcards, listening drills, stories, a placement test and the AI conversation partner with three registers (tu/vous, du/Sie, tú/usted, tu/Lei).
+
+| Language | Variety | Sounds | Grammar | Quests | Practice |
+| --- | --- | --- | --- | --- | --- |
+| 🇪🇸 Spanish | Latin American | 4 modules (vowels, consonants, rolled r, stress) | 10 units (A1) | 6 | 13 decks / 241 cards, 38 listening, 6 stories |
+| 🇫🇷 French | France | 4 modules (vowels, nasal vowels, consonants and r, liaison) | 10 units (A1) | 6 | 13 decks / 241 cards, 38 listening, 6 stories |
+| 🇩🇪 German | Standard German | 4 modules (vowels and umlauts, ch and sch, changing letters, length and endings) | 10 units (A1, nominative and accusative) | 6 | 13 decks / 241 cards, 38 listening, 6 stories |
+| 🇮🇹 Italian | Standard Italian | 4 modules (vowels and stress, soft and hard c/g, gn/gl/z/qu, double consonants) | 10 units (A1) | 6 | 13 decks / 242 cards, 38 listening, 6 stories |
+
+**These four courses are AI-drafted and have not been reviewed by native speakers.** The content is checked by script for structure, not for linguistic accuracy; the points most in need of a native eye are listed per language in [docs/CONTENT_REVIEW.md](docs/CONTENT_REVIEW.md). Russian and English are still registered placeholders ("Coming later"); Japanese and Mandarin need stroke-order and handwriting practice first.
 
 | Language | Status |
 | --- | --- |
 | Korean | Course live: 3 Hangul modules, 13 grammar units (A1–A2), 8 quests, AI conversation |
 | Portuguese (pt-BR) | Course live: 4 sound modules, 10 grammar units (A1), 7 quests, AI conversation |
-| Russian, Spanish, English, French, German | Registered placeholders, "Coming later" |
+| Spanish, French, German, Italian | A1 courses live, AI-drafted, under review |
+| Russian, English | Registered placeholders, "Coming later" |
+
+### Adding a language
+
+A language is content plus registry entries, not new pages:
+
+1. `lib/lang.ts`: add the language (name, flag, BCP-47 tag for speech and `lang=""`, variety, typing placeholder).
+2. `app/globals.css`: add `--xx`, `--xx-2`, `--xx-solid`, `--xx-soft`, `--xx-line` in light and dark, and a `[data-lang="xx"]` rule.
+3. `content/<language>/`: `sounds.ts`, `grammar.ts`, `quests.ts` (plain text parsed by `content/courseParser.ts`), plus `vocab.ts`, `listening.ts`, `dialogues.ts` (parsed by `content/practiceParser.ts`), and an `index.ts` with the META counts.
+4. `content/courses.ts` and `content/practice.ts`: register the course and its practice content.
+5. `lib/prompts.ts`, `components/conversation/ConversationClient.tsx`: the AI prompt facts and the conversation screen's wording.
+6. `npm run test:content` and `npm test` check the new language end to end (ids, answers among options, glossaries, accent tokens, META counts).
 
 ## Screenshots
 
@@ -78,12 +99,12 @@ The AI replies in the conversation, quiz-explanation and pronunciation screensho
 | **AI explanations** | A wrong answer opens a short explanation written for the learner's CEFR level, stored in Supabase so repeats are free. |
 | **Pronunciation Quests** | Browser speech recognition (Chrome) turns your voice into text; Claude (Haiku) grades it generously for beginners and returns a score and one sentence of feedback (Portuguese feedback targets nasal vowels, lh/nh, open vs closed vowels and stress). |
 | **Text to speech** | A neural voice (OpenAI `tts-1-hd`, voice `nova`) reads prompts and words aloud; it detects the language from the text. |
-| **Vocabulary flashcards** | 14 Korean and 13 Portuguese topic decks (about 300 words each, with an example sentence and audio) on a spaced-repetition schedule: a word you know comes back after longer and longer gaps, a miss comes back today. Study as flashcards, by typing the word, or by listening and choosing the meaning. Daily goal, new-word cap and streak. |
+| **Vocabulary flashcards** | 13 to 14 topic decks per language (about 240 to 300 words each, with an example sentence and audio) on a spaced-repetition schedule: a word you know comes back after longer and longer gaps, a miss comes back today. Study as flashcards, by typing the word, or by listening and choosing the meaning. Daily goal, new-word cap and streak. |
 | **Listening drills** | 38 sentences per language, graded A1 to A2. Dictation (tap the words or type; Korean accepts romanization, Portuguese can forgive missing accents) shows a diff of what you wrote; or listen and pick the meaning. A slow-playback button on every sentence. |
 | **Stories** | Six short dialogues per language. Tap any word for its meaning, reveal the English line by line, play it all, then answer three comprehension questions for XP. |
 | **Placement test** | 15 adaptive questions drawn from the grammar units and vocabulary. It recommends a starting unit and, if you agree, marks earlier units as skipped. |
 | **Strict mode** | Optional. Pronunciation quests mark near misses wrong and need 80+ to pass; the conversation partner corrects every small slip. Off by default. |
-| **Progress** | XP, completed lessons and answer history, saved in the browser, with a Korean / Portuguese switch; plus words learned, mastered and due, the review streak, listening accuracy and stories finished. |
+| **Progress** | XP, completed lessons and answer history, saved in the browser, with a switch for each language; plus words learned, mastered and due, the review streak, listening accuracy and stories finished. |
 | **Dark/light theme** | System-aware, with a toggle. |
 
 ## How pronunciation grading works
@@ -157,7 +178,7 @@ Use **Chrome** for the microphone features.
 npm run test:content
 ```
 
-Validates every lesson in both courses: unique ids, each multiple-choice answer is among its options, sentence-reorder answers use exactly the words given, fill-in-the-blank prompts have a blank, and the course counts match their `*_META` objects.
+Validates every lesson in every course: unique ids, each multiple-choice answer is among its options, sentence-reorder answers use exactly the words given, fill-in-the-blank prompts have a blank, and the course counts match their `*_META` objects.
 
 Also checks the practice content: every vocabulary card, listening sentence and dialogue line is complete, ids are unique, Korean content contains Hangul and a plain romanization, every word of every dialogue has a glossary entry (and no glossary entry is unused), and each dialogue has three comprehension questions whose answers are among the options.
 
@@ -205,14 +226,16 @@ app/
   api/{converse,grade,explain,tts}/
 components/  learn/ (CourseView, SoundLessonView)  quiz/ (shared quiz UI)  practice/ (review session, listening, stories, placement)  conversation/  ui/ (nav, brand, progress ring, buttons)
 content/
-  languages.ts                      language registry (ko, pt, ru, es, en, fr, de)
-  courses.ts                        which languages have a playable course
+  languages.ts                      language registry (ko, pt, es, fr, de, it playable; ru, en later)
+  courses.ts                        which languages have a playable course (add a language here)
+  courseParser.ts                   parses plain-text sounds, grammar and quests into typed data
   korean/                           hangul.ts, grammar.ts, pronunciation.ts
   portuguese/                       sounds.ts, grammar.ts, pronunciation.ts
+  spanish/ french/ german/ italian/ sounds.ts, grammar.ts, quests.ts (plain text) + vocab, listening, dialogues
   <lang>/{vocab,listening,dialogues}.ts   practice content as plain text, one entry per line
   practice.ts                       registry of each language's practice content (add a language here)
   practiceParser.ts                 parses the plain-text content into typed data
-lib/  quiz/ progress/ (store, streak stats) srs/ (scheduler, state, storage) practice/ (typed-answer grading, listening, placement, settings) speech/ supabase/ diff.ts apiGuard.ts
+lib/  lang.ts (per-language registry) prompts.ts (AI prompt facts) quiz/ progress/ (store, streak stats) srs/ (scheduler, state, storage) practice/ (typed-answer grading, listening, placement, settings) speech/ supabase/ diff.ts apiGuard.ts
 tests/                              vitest unit tests
 scripts/validate-content.cjs        content checks (npm run test:content)
 scripts/test-ui-lib.cjs             helper checks (npm run test:ui)
@@ -232,7 +255,9 @@ supabase/schema.sql
 - [ ] Spaced repetition for the wrong-answer review queue (vocabulary already uses it)
 - [ ] Daily goal and streak on the home page, leagues, and syncing the schedule across devices once accounts exist
 - [ ] Stroke order and handwriting for non-Latin scripts (Hangul now; kana and hanzi for later languages)
-- [ ] Second-focus languages: Spanish, French, German, Russian, English
+- [x] **Second-focus languages**: Spanish, French, German and Italian A1 courses (AI-drafted)
+- [ ] Native-speaker review of the Spanish, French, German and Italian content
+- [ ] Japanese and Mandarin (kana, characters, pinyin, stroke order), then Russian
 - [ ] Shared rate-limit store for the AI routes
 
 ## Author

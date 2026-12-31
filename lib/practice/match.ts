@@ -1,6 +1,7 @@
 // Comparing what a learner typed with the expected answer.
 
-export const stripAccents = (s: string) => s.normalize('NFD').replace(/[̀-ͯ]/g, '').normalize('NFC')
+/** Remove accents and diacritics; also ß → ss and œ → oe, so "Strasse" matches "Straße" when accents are forgiven. */
+export const stripAccents = (s: string) => s.normalize('NFD').replace(/[̀-ͯ]/g, '').normalize('NFC').replace(/ß/g, 'ss').replace(/œ/g, 'oe')
 
 const PUNCT = /[.,!?¿¡;:"'“”‘’…~()\[\]{}·\-–—/\\]/g
 

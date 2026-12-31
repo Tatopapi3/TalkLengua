@@ -1,6 +1,7 @@
 import Anthropic from '@anthropic-ai/sdk'
 import { NextRequest, NextResponse } from 'next/server'
 import { clientIp, rateLimit, tooManyRequests } from '@/lib/apiGuard'
+import { LATIN_PROMPTS } from '@/lib/prompts'
 
 const anthropic = new Anthropic({ apiKey: process.env.ANTHROPIC_API_KEY })
 
@@ -11,7 +12,7 @@ function buildPrompt(opts: { languageCode: string; heard: string; target: string
   const strictRules = strict
     ? `
 STRICT MODE: the learner asked to be graded strictly. Do not be generous.
-- Mark "correct" true only if what was heard is the target word or phrase itself (ignore capitalization, spacing and punctuation${languageCode === 'pt' ? ', and accents' : ''}). A similar-sounding different word, a missing or extra syllable, or an English word is NOT correct.
+- Mark "correct" true only if what was heard is the target word or phrase itself (ignore capitalization, spacing and punctuation${languageCode === 'pt' || languageCode in LATIN_PROMPTS ? ', and accents' : ''}). A similar-sounding different word, a missing or extra syllable, or an English word is NOT correct.
 - Give "score" 90-100 only for a match that would be easy for a native speaker to understand, 80-89 for a clear match, and 60 or below for any near miss.
 - The feedback must name one specific thing to fix (a sound, a syllable, the stress or the rhythm), not general praise.
 `
@@ -25,6 +26,20 @@ What the speech recognizer (set to pt-BR) heard: "${heard}"
 
 The recognizer returns written Portuguese, so if it wrote the target word (accents and capitalization do not matter), the pronunciation was close enough: mark it correct. A different but similar-sounding word or a clearly close attempt is also fine for a beginner. If the learner said an English word or something unrelated, mark it incorrect.
 In the feedback, if the attempt was not right, give one concrete tip about the Portuguese sound (for example the nasal vowel, the lh/nh sounds, open vs closed e/o, or the stressed syllable).
+
+${strictRules}
+${reply}`
+  }
+
+  const latin = LATIN_PROMPTS[languageCode]
+  if (latin) {
+    return `You are grading a ${latin.name} (${latin.variety}) pronunciation attempt from a beginner learner.
+
+Target word or phrase: ${target} (respelled for English speakers as "${respelling}", where CAPITALS mark the stressed syllable) — meaning: "${english}"
+What the speech recognizer (set to ${latin.name}) heard: "${heard}"
+
+The recognizer returns written ${latin.name}, so if it wrote the target word (accents and capitalization do not matter), the pronunciation was close enough: mark it correct. A different but similar-sounding word or a clearly close attempt is also fine for a beginner. If the learner said an English word or something unrelated, mark it incorrect.
+In the feedback, if the attempt was not right, give one concrete tip about the ${latin.name} sounds (for example ${latin.soundTips}).
 
 ${strictRules}
 ${reply}`

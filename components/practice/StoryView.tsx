@@ -1,4 +1,5 @@
 'use client'
+import { langAttr, langFont, type PlayableLang } from '@/lib/lang'
 import Link from 'next/link'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import type { Dialogue } from '@/types'
@@ -13,11 +14,11 @@ import { playCorrect, playWrong } from '@/lib/sounds'
 
 const EDGE = /^([.,!?¿¡;:"'“”‘’…()]*)(.*?)([.,!?¿¡;:"'“”‘’…()]*)$/
 
-interface Props { lang: 'ko' | 'pt'; dialogue: Dialogue; backHref: string; nextHref?: string }
+interface Props { lang: PlayableLang; dialogue: Dialogue; backHref: string; nextHref?: string }
 
 export default function StoryView({ lang, dialogue, backHref, nextHref }: Props) {
-  const fontCls = lang === 'ko' ? 'font-korean' : ''
-  const langTag = lang === 'ko' ? 'ko' : 'pt-BR'
+  const fontCls = langFont(lang)
+  const langTag = langAttr(lang)
   const { speak, stop, isSpeaking } = useTTS(lang)
   const [phase, setPhase] = useState<'read' | 'quiz' | 'done'>('read')
   const [showRespelling, setShowRespelling] = useState(lang === 'ko')

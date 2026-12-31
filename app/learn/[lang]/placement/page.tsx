@@ -1,5 +1,6 @@
 import type { Metadata } from 'next'
 import { notFound } from 'next/navigation'
+import { isPlayable } from '@/lib/lang'
 import { LANGUAGES } from '@/content/languages'
 import { getCourse } from '@/content/courses'
 import { getPractice } from '@/content/practice'
@@ -19,7 +20,7 @@ export default async function PlacementPage({ params }: { params: Promise<{ lang
   const language = LANGUAGES.find(l => l.code === lang)
   const course = getCourse(lang)
   const practice = getPractice(lang)
-  if (!language || !course || !practice || (lang !== 'ko' && lang !== 'pt')) notFound()
+  if (!language || !course || !practice || !isPlayable(lang)) notFound()
 
   const units = course.grammarUnits.map(u => ({ id: u.id, title: u.title, level: u.level }))
   const bands = units.length

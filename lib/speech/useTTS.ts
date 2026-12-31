@@ -1,15 +1,15 @@
 'use client'
 
 import { useState, useCallback, useRef, useEffect } from 'react'
+import { langTag } from '@/lib/lang'
 
-const BROWSER_LANG: Record<string, string> = { ko: 'ko-KR', pt: 'pt-BR' }
 
 /** Last-resort voice when the server TTS is unavailable (no API key, rate limit, offline): the browser's own speech synthesis. */
 function browserSpeak(text: string, langCode: string, speed: number): Promise<void> {
   return new Promise(resolve => {
     if (typeof window === 'undefined' || !('speechSynthesis' in window)) return resolve()
     const u = new SpeechSynthesisUtterance(text)
-    u.lang = BROWSER_LANG[langCode] ?? langCode
+    u.lang = langTag(langCode)
     u.rate = speed
     u.onend = () => resolve()
     u.onerror = () => resolve()

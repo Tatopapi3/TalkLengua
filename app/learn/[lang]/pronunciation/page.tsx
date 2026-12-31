@@ -1,5 +1,6 @@
 'use client'
 
+import { isPlayable, langAttr } from '@/lib/lang'
 import { use, useState, useEffect, useRef } from 'react'
 import { notFound } from 'next/navigation'
 import { getCourse } from '@/content/courses'
@@ -128,7 +129,7 @@ function ActiveQuest({
   const { speak, isSpeaking } = useTTS(lang)
   const { isListening, transcript, error, startListening, stopListening, clearTranscript } = useSTT(lang)
   const fontCls = targetFontClass(lang)
-  const langTag = lang === 'ko' ? 'ko' : 'pt-BR'
+  const langTag = langAttr(lang)
   const wasListeningRef = useRef(false)
 
   const word = quest.words[idx]
@@ -372,7 +373,7 @@ export default function PronunciationPage({ params }: { params: Promise<{ lang: 
 
   const pronunciationQuests = course.pronunciationQuests
   const languageName = LANGUAGES.find(l => l.code === lang)?.name ?? 'the language'
-  const accent = lang === 'ko' || lang === 'pt' ? lang : undefined
+  const accent = isPlayable(lang) ? lang : undefined
 
   const { settings } = useSettings()
   const [activeQuest, setActiveQuest] = useState<PronunciationQuest | null>(null)

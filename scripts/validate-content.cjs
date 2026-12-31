@@ -60,7 +60,7 @@ function checkQuestion(q, where, lang) {
     const answer = norm(q.correctAnswer).sort()
     if (JSON.stringify(given) !== JSON.stringify(answer)) fail(`${where}: reorder words ${JSON.stringify(given)} do not match the answer ${JSON.stringify(answer)}`)
   }
-  if (lang === 'pt' && q.level !== 'A1' && q.level !== 'A2') fail(`${where}: unexpected level ${q.level}`)
+  if (lang !== 'ko' && q.level !== 'A1' && q.level !== 'A2') fail(`${where}: unexpected level ${q.level}`)
 }
 
 for (const course of COURSE_LIST) {
@@ -129,6 +129,36 @@ if (PORTUGUESE_META.grammarUnitCount !== pt.grammarUnits.length) fail(`PORTUGUES
 if (PORTUGUESE_META.soundModuleCount !== pt.soundLessons.length) fail(`PORTUGUESE_META.soundModuleCount mismatch`)
 if (PORTUGUESE_META.pronunciationQuestCount !== pt.pronunciationQuests.length) fail(`PORTUGUESE_META.pronunciationQuestCount mismatch`)
 
+// Second-tier languages (es, fr, de, it): META counts and advertised levels must match the content exactly,
+// and every playable language needs a registry entry (lib/lang.ts) and an accent colour (app/globals.css).
+const { LANG_META, PLAYABLE_LANGS } = load(path.join(root, 'lib/lang.ts'))
+const css = fs.readFileSync(path.join(root, 'app/globals.css'), 'utf8')
+const SECOND_TIER = [['es', 'spanish', 'SPANISH_META'], ['fr', 'french', 'FRENCH_META'], ['de', 'german', 'GERMAN_META'], ['it', 'italian', 'ITALIAN_META']]
+for (const [code, dir, name] of SECOND_TIER) {
+  const course = COURSE_LIST.find((c) => c.code === code)
+  if (!course) { fail(`${code}: no course registered`); continue }
+  const meta = load(path.join(root, `content/${dir}/index.ts`))[name]
+  const lang = LANGUAGES.find((l) => l.code === code)
+  const taught = LEVELS.filter((l) => course.grammarUnits.some((u) => u.level === l))
+  const same = (a, b) => a.length === b.length && a.every((x, i) => x === b[i])
+  if (!same([...meta.cefr], taught)) fail(`${code}: META advertises ${meta.cefr.join('-')} but the units teach ${taught.join('-')}`)
+  if (!same([...lang.cefr], taught)) fail(`${code}: languages.ts advertises ${lang.cefr.join('-')} but the units teach ${taught.join('-')}`)
+  if (meta.grammarUnitCount !== course.grammarUnits.length) fail(`${name}.grammarUnitCount mismatch`)
+  if (meta.soundModuleCount !== course.soundLessons.length) fail(`${name}.soundModuleCount mismatch`)
+  if (meta.pronunciationQuestCount !== course.pronunciationQuests.length) fail(`${name}.pronunciationQuestCount mismatch`)
+  if (course.grammarUnits.length < 10) fail(`${code}: needs 10+ grammar units`)
+  if (course.soundLessons.length < 4) fail(`${code}: needs 4+ sound modules`)
+  if (course.pronunciationQuests.length < 6) fail(`${code}: needs 6+ pronunciation quests`)
+  if (!lang.hasConversationPartner) fail(`${code}: hasConversationPartner should be true`)
+}
+for (const code of PLAYABLE_LANGS) {
+  if (!LANG_META[code]) fail(`${code}: missing from lib/lang.ts`)
+  if (!COURSE_LIST.find((c) => c.code === code)) fail(`${code}: playable but has no course`)
+  for (const token of ['--' + code + ':', '--' + code + '-2:', '--' + code + '-solid:', '--' + code + '-soft:', '--' + code + '-line:']) {
+    if (!css.includes(token)) fail(`${code}: accent token ${token} missing from app/globals.css`)
+  }
+  if (!css.includes(`[data-lang="${code}"]`)) fail(`${code}: no [data-lang="${code}"] accent rule in app/globals.css`)
+}
 
 // ── Practice content: vocabulary decks, listening items, dialogues (content/practice.ts) ──
 const { PRACTICE } = load(path.join(root, 'content/practice.ts'))
@@ -205,6 +235,10 @@ for (const course of COURSE_LIST) {
       if (!q.options.includes(q.correctAnswer)) fail(`${qw}: answer is not among the options`)
       if (q.options.some((o) => !o.trim())) fail(`${qw}: empty option`)
     }
+  }
+  if (!isKo) {
+    const all = [...p.decks.flatMap((d) => d.cards.flatMap((c) => [c.example])), ...p.listening.map((i) => i.target), ...p.dialogues.flatMap((d) => d.lines.map((l) => l.target))]
+    for (const t of all) if (/\s[?!:;]/.test(t)) fail(`${L}: "${t}" has a space before punctuation (attach ? and ! to the word)`)
   }
   stats[L] = `${p.decks.length} decks / ${cards} cards / ${p.listening.length} listening / ${p.dialogues.length} dialogues`
 }

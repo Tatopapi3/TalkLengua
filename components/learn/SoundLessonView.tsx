@@ -1,5 +1,6 @@
 'use client'
 
+import { langAttr } from '@/lib/lang'
 import { notFound } from 'next/navigation'
 import { useState } from 'react'
 import { getCourse } from '@/content/courses'
@@ -96,7 +97,7 @@ export default function SoundLessonView({ lang, lessonId }: { lang: string; less
     }
   }
 
-  const langTag = lang === 'ko' ? 'ko' : 'pt-BR'
+  const langTag = langAttr(lang)
 
   if (done) {
     return (

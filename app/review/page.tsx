@@ -72,6 +72,7 @@ export default function ReviewPage() {
             <div className="mt-6 flex flex-col gap-3 sm:flex-row sm:justify-center">
               <Link href="/learn/ko" className="btn-primary">🇰🇷 Korean lessons</Link>
               <Link href="/learn/pt" className="btn-secondary">🇧🇷 Portuguese lessons</Link>
+              <Link href="/learn/es" className="btn-secondary">🇪🇸 More languages</Link>
             </div>
           </div>
         </main>

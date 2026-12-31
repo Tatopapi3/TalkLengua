@@ -1,4 +1,5 @@
 'use client'
+import type { PlayableLang } from '@/lib/lang'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { useMemo, useState } from 'react'
@@ -14,7 +15,7 @@ import { playCorrect, playWrong } from '@/lib/sounds'
 export interface PlacementQuestion { id: string; band: number; kind: 'quiz' | 'vocab'; question: QuizQuestion }
 export interface PlacementUnit { id: string; title: string; level: string }
 
-interface Props { lang: 'ko' | 'pt'; name: string; units: PlacementUnit[]; questions: PlacementQuestion[] }
+interface Props { lang: PlayableLang; name: string; units: PlacementUnit[]; questions: PlacementQuestion[] }
 
 export default function PlacementTest({ lang, name, units, questions }: Props) {
   const router = useRouter()

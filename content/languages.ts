@@ -1,4 +1,5 @@
 import type { Language } from '@/types'
+import { FEATURED_LANGS, MORE_LANGS, isPlayable, langFont, type PlayableLang } from '@/lib/lang'
 
 export const LANGUAGES: Language[] = [
   {
@@ -35,8 +36,17 @@ export const LANGUAGES: Language[] = [
     name: 'Spanish',
     nativeName: 'Español',
     flag: '🇪🇸',
-    cefr: ['A1', 'A2'],
-    hasConversationPartner: false,
+    cefr: ['A1'],
+    hasConversationPartner: true,
+    hasScript: false,
+  },
+  {
+    code: 'it',
+    name: 'Italian',
+    nativeName: 'Italiano',
+    flag: '🇮🇹',
+    cefr: ['A1'],
+    hasConversationPartner: true,
     hasScript: false,
   },
   {
@@ -53,8 +63,8 @@ export const LANGUAGES: Language[] = [
     name: 'French',
     nativeName: 'Français',
     flag: '🇫🇷',
-    cefr: ['A1', 'A2'],
-    hasConversationPartner: false,
+    cefr: ['A1'],
+    hasConversationPartner: true,
     hasScript: false,
   },
   {
@@ -62,17 +72,20 @@ export const LANGUAGES: Language[] = [
     name: 'German',
     nativeName: 'Deutsch',
     flag: '🇩🇪',
-    cefr: ['A1', 'A2'],
-    hasConversationPartner: false,
+    cefr: ['A1'],
+    hasConversationPartner: true,
     hasScript: false,
   },
 ]
 
 export const PRIMARY_LANGUAGE = LANGUAGES[0] // Korean
 
-/** Languages with a playable course (Korean and Portuguese); the rest are shown as "coming later". */
-export const PRIMARY_LANGUAGES = LANGUAGES.filter(l => l.code === 'ko' || l.code === 'pt')
-export const LATER_LANGUAGES = LANGUAGES.filter(l => l.code !== 'ko' && l.code !== 'pt')
+/** The main focus: Korean and Portuguese. */
+export const PRIMARY_LANGUAGES = LANGUAGES.filter(l => FEATURED_LANGS.includes(l.code as PlayableLang))
+/** Second tier, playable now: Spanish, French, German, Italian. */
+export const MORE_LANGUAGES = LANGUAGES.filter(l => MORE_LANGS.includes(l.code as PlayableLang))
+/** Not playable yet. */
+export const LATER_LANGUAGES = LANGUAGES.filter(l => !isPlayable(l.code))
 
 /** Korean uses Noto Sans KR for target-language text; Latin-script languages use the default font. */
-export const targetFontClass = (code: string) => (code === 'ko' ? 'font-korean' : '')
+export const targetFontClass = (code: string) => langFont(code)

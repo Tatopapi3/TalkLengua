@@ -1,5 +1,6 @@
 import type { Metadata } from 'next'
 import { notFound } from 'next/navigation'
+import { isPlayable } from '@/lib/lang'
 import { LANGUAGES } from '@/content/languages'
 import { getPractice } from '@/content/practice'
 import StoryView from '@/components/practice/StoryView'
@@ -13,7 +14,7 @@ export async function generateMetadata({ params }: { params: Promise<{ lang: str
 export default async function StoryPage({ params }: { params: Promise<{ lang: string; storyId: string }> }) {
   const { lang, storyId } = await params
   const practice = getPractice(lang)
-  if (!practice || (lang !== 'ko' && lang !== 'pt')) notFound()
+  if (!practice || !isPlayable(lang)) notFound()
   const i = practice.dialogues.findIndex(d => d.id === storyId)
   if (i < 0) notFound()
   const next = practice.dialogues[i + 1]

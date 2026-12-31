@@ -7,10 +7,26 @@ import { koreanDialogues } from './korean/dialogues'
 import { portugueseDecks } from './portuguese/vocab'
 import { portugueseListening } from './portuguese/listening'
 import { portugueseDialogues } from './portuguese/dialogues'
+import { spanishDecks } from './spanish/vocab'
+import { spanishListening } from './spanish/listening'
+import { spanishDialogues } from './spanish/dialogues'
+import { frenchDecks } from './french/vocab'
+import { frenchListening } from './french/listening'
+import { frenchDialogues } from './french/dialogues'
+import { germanDecks } from './german/vocab'
+import { germanListening } from './german/listening'
+import { germanDialogues } from './german/dialogues'
+import { italianDecks } from './italian/vocab'
+import { italianListening } from './italian/listening'
+import { italianDialogues } from './italian/dialogues'
 
 export const PRACTICE: Partial<Record<LanguageCode, PracticeContent>> = {
   ko: { decks: koreanDecks, listening: koreanListening, dialogues: koreanDialogues },
   pt: { decks: portugueseDecks, listening: portugueseListening, dialogues: portugueseDialogues },
+  es: { decks: spanishDecks, listening: spanishListening, dialogues: spanishDialogues },
+  fr: { decks: frenchDecks, listening: frenchListening, dialogues: frenchDialogues },
+  de: { decks: germanDecks, listening: germanListening, dialogues: germanDialogues },
+  it: { decks: italianDecks, listening: italianListening, dialogues: italianDialogues },
 }
 
 export const getPractice = (lang: string): PracticeContent | undefined => PRACTICE[lang as LanguageCode]
