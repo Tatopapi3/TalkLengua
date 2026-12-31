@@ -95,7 +95,9 @@ for (const course of COURSE_LIST) {
     }
     if (n < 2) fail(`${w}: needs 2+ quiz questions`)
     const types = new Set(u.lessons.flatMap((l) => l.quiz.map((q) => q.type)))
-    if (types.size < 2) fail(`${w}: quizzes should mix at least two question types`)
+    // Japanese and Mandarin quizzes are multiple choice only on purpose (nobody should need a Japanese or Chinese keyboard).
+    if (types.size < 2 && L !== 'ja' && L !== 'zh') fail(`${w}: quizzes should mix at least two question types`)
+    if ((L === 'ja' || L === 'zh') && [...types].some((t) => t !== 'multiple_choice')) fail(`${w}: ${L} quizzes must be multiple choice only`)
     // levels must never get easier as the units go on (an honest A1 -> A2 progression)
     const prev = course.grammarUnits[ui - 1]
     if (prev && LEVELS.indexOf(u.level) < LEVELS.indexOf(prev.level)) fail(`${w}: level ${u.level} comes after ${prev.level}`)
@@ -133,7 +135,7 @@ if (PORTUGUESE_META.pronunciationQuestCount !== pt.pronunciationQuests.length) f
 // and every playable language needs a registry entry (lib/lang.ts) and an accent colour (app/globals.css).
 const { LANG_META, PLAYABLE_LANGS } = load(path.join(root, 'lib/lang.ts'))
 const css = fs.readFileSync(path.join(root, 'app/globals.css'), 'utf8')
-const SECOND_TIER = [['es', 'spanish', 'SPANISH_META'], ['fr', 'french', 'FRENCH_META'], ['de', 'german', 'GERMAN_META'], ['it', 'italian', 'ITALIAN_META']]
+const SECOND_TIER = [['es', 'spanish', 'SPANISH_META'], ['fr', 'french', 'FRENCH_META'], ['de', 'german', 'GERMAN_META'], ['it', 'italian', 'ITALIAN_META'], ['ja', 'japanese', 'JAPANESE_META'], ['zh', 'chinese', 'CHINESE_META']]
 for (const [code, dir, name] of SECOND_TIER) {
   const course = COURSE_LIST.find((c) => c.code === code)
   if (!course) { fail(`${code}: no course registered`); continue }
@@ -147,7 +149,7 @@ for (const [code, dir, name] of SECOND_TIER) {
   if (meta.soundModuleCount !== course.soundLessons.length) fail(`${name}.soundModuleCount mismatch`)
   if (meta.pronunciationQuestCount !== course.pronunciationQuests.length) fail(`${name}.pronunciationQuestCount mismatch`)
   if (course.grammarUnits.length < 10) fail(`${code}: needs 10+ grammar units`)
-  if (course.soundLessons.length < 4) fail(`${code}: needs 4+ sound modules`)
+  if (course.soundLessons.length < (code === 'ja' || code === 'zh' ? 6 : 4)) fail(`${code}: needs ${code === 'ja' || code === 'zh' ? 6 : 4}+ sound modules`)
   if (course.pronunciationQuests.length < 6) fail(`${code}: needs 6+ pronunciation quests`)
   if (!lang.hasConversationPartner) fail(`${code}: hasConversationPartner should be true`)
 }
@@ -160,6 +162,48 @@ for (const code of PLAYABLE_LANGS) {
   if (!css.includes(`[data-lang="${code}"]`)) fail(`${code}: no [data-lang="${code}"] accent rule in app/globals.css`)
 }
 
+// ── Script modules and stroke-order data (Japanese and Mandarin) ──
+{
+  const { STROKE_CHARS } = load(path.join(root, 'lib/strokes/chars.ts'))
+  const { hexOf } = load(path.join(root, 'lib/strokes/index.ts'))
+  for (const L of ['ja', 'zh']) {
+    const course = COURSE_LIST.find((c) => c.code === L)
+    const seenChars = new Set()
+    for (const m of course.soundLessons) {
+      const w = `${L} module ${m.id}`
+      if (m.characters) {
+        if (m.characters.length < 10) fail(`${w}: a script module needs 10+ characters`)
+        for (const c of m.characters) {
+          const cw = `${w} ${c.character}`
+          for (const k of ['character', 'romanization', 'example', 'exampleReading', 'exampleEnglish']) text(c[k], `${cw} ${k}`)
+          if (seenChars.has(c.character)) fail(`${cw}: character appears in two modules`)
+          seenChars.add(c.character)
+          if ((c.type === 'kanji' || c.type === 'hanzi') && !c.note) fail(`${cw}: kanji/hanzi rows need the meaning as the note`)
+          if (c.strokes !== STROKE_CHARS[L].includes(c.character) && c.strokes !== undefined) fail(`${cw}: strokes flag disagrees with lib/strokes/chars.ts`)
+        }
+      }
+      for (const q of m.quiz) {
+        if (q.type !== 'multiple_choice') fail(`${w}: quiz must be multiple choice`)
+        const opts = q.options ?? []
+        if (opts.length < 3) fail(`${w} ${q.id}: needs 3+ options`)
+        if (new Set(opts).size !== opts.length) fail(`${w} ${q.id}: duplicate options`)
+        if (!opts.includes(q.correctAnswer)) fail(`${w} ${q.id}: answer is not among the options`)
+      }
+    }
+    // every stroke file exists, parses, and is for the right character
+    for (const ch of Array.from(STROKE_CHARS[L])) {
+      const f = path.join(root, 'public/strokes', L, hexOf(ch) + '.json')
+      if (!fs.existsSync(f)) { fail(`${L}: stroke file missing for ${ch} (${f})`); continue }
+      const j = JSON.parse(fs.readFileSync(f, 'utf8'))
+      if (j.c !== ch || !Array.isArray(j.s) || !j.s.length || j.s.some((st) => !Array.isArray(st) || st.length < 4 || st.length % 2)) fail(`${L}: bad stroke data for ${ch}`)
+    }
+    // every character the course shows with strokes has data, and the hub's characters are introduced somewhere
+    for (const ch of Array.from(STROKE_CHARS[L])) if (L === 'zh' && !seenChars.has(ch)) fail(`zh: ${ch} has stroke data but is not in a hanzi module`)
+  }
+  for (const f of ['ARPHICPL.TXT', 'KANJIVG-COPYING.txt']) if (!fs.existsSync(path.join(root, 'public/strokes/licenses', f))) fail(`licence file public/strokes/licenses/${f} is missing`)
+  if (!fs.existsSync(path.join(root, 'public/strokes/CREDITS.md'))) fail('public/strokes/CREDITS.md is missing')
+}
+
 // ── Practice content: vocabulary decks, listening items, dialogues (content/practice.ts) ──
 const { PRACTICE } = load(path.join(root, 'content/practice.ts'))
 const { dialogueTokens } = load(path.join(root, 'content/practiceParser.ts'))
@@ -170,8 +214,20 @@ for (const course of COURSE_LIST) {
   const p = PRACTICE[L]
   if (!p) { fail(`${L}: no practice content registered in content/practice.ts`); continue }
   const isKo = L === 'ko'
-  const native = (v, where) => { if (isKo && !HANGUL.test(v)) fail(`${where}: expected Hangul in "${v}"`) }
-  const romanOk = (v, where) => { if (isKo && !/^[a-z' ?!,.\-]+$/.test(v)) fail(`${where}: romanization "${v}" has characters outside a-z, space, hyphen`) }
+  const isCjk = L === 'ja' || L === 'zh'
+  const JA_SCRIPT = /[\u3040-\u30ff\u4e00-\u9fff]/
+  const ZH_SCRIPT = /[\u4e00-\u9fff]/
+  const native = (v, where) => {
+    if (isKo && !HANGUL.test(v)) fail(`${where}: expected Hangul in "${v}"`)
+    if (L === 'ja' && !JA_SCRIPT.test(v)) fail(`${where}: expected kana or kanji in "${v}"`)
+    if (L === 'zh' && !ZH_SCRIPT.test(v)) fail(`${where}: expected hanzi in "${v}"`)
+    if (isCjk && /\s/.test(v) && !/^[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}ー、。！？，：；「」\s]*$/u.test(v)) fail(`${where}: "${v}" mixes latin text and spaces`)
+  }
+  const romanOk = (v, where) => {
+    if (isKo && !/^[a-z' ?!,.\-]+$/.test(v)) fail(`${where}: romanization "${v}" has characters outside a-z, space, hyphen`)
+    if (L === 'ja' && !/^[A-Za-zāīūēō' ?!,.\-]+$/.test(v)) fail(`${where}: romaji "${v}" has characters outside a-z, macron vowels, space, apostrophe`)
+    if (L === 'zh' && !/^[A-Za-zāáǎàēéěèīíǐìōóǒòūúǔùǖǘǚǜüÜ' ?!,.\-…]+$/.test(v)) fail(`${where}: pinyin "${v}" has unexpected characters`)
+  }
 
   if (p.decks.length < 12) fail(`${L}: needs 12+ vocabulary decks, has ${p.decks.length}`)
   const deckIds = new Set()
@@ -239,6 +295,34 @@ for (const course of COURSE_LIST) {
   if (!isKo) {
     const all = [...p.decks.flatMap((d) => d.cards.flatMap((c) => [c.example])), ...p.listening.map((i) => i.target), ...p.dialogues.flatMap((d) => d.lines.map((l) => l.target))]
     for (const t of all) if (/\s[?!:;]/.test(t)) fail(`${L}: "${t}" has a space before punctuation (attach ? and ! to the word)`)
+  }
+  if (isCjk) {
+    for (const it of p.listening) {
+      if (!it.tokens || it.tokens.join('') !== it.target) fail(`${L} listening ${it.id}: tokens must join to the target`)
+    }
+    for (const d of p.dialogues) d.lines.forEach((l, i) => { if (!l.tokens || l.tokens.join('') !== l.target) fail(`${L} dialogue ${d.id} line ${i + 1}: tokens must join to the target`) })
+  }
+  if (L === 'ja') {
+    const KANJI = /[\u4e00-\u9fff]/g
+    const taught = new Set(course.soundLessons.flatMap((m) => (m.characters ?? []).filter((c) => c.type === 'kanji').map((c) => c.character)))
+    const kana = /^[\u3040-\u309f\u30a0-\u30ffー、。！？\s]+$/
+    const checkKanji = (t, where) => { for (const k of t.match(KANJI) ?? []) if (!taught.has(k)) fail(`${where}: kanji ${k} is not one of the ${taught.size} kanji the course teaches`) }
+    for (const d of p.decks) for (const c of d.cards) {
+      checkKanji(c.target, `ja ${c.id} target`); checkKanji(c.example, `ja ${c.id} example`)
+      if (KANJI.test(c.target) && !c.reading) fail(`ja ${c.id}: target has kanji but no kana reading ("kana ; romaji")`)
+      KANJI.lastIndex = 0
+      if (c.reading && !kana.test(c.reading)) fail(`ja ${c.id}: reading "${c.reading}" must be kana only`)
+    }
+    for (const it of p.listening) {
+      checkKanji(it.target, `ja ${it.id} target`)
+      if ((it.target.match(KANJI) ?? []).length && !it.reading) fail(`ja ${it.id}: sentence has kanji but no kana reading`)
+      if (it.reading && !kana.test(it.reading)) fail(`ja ${it.id}: reading must be kana only`)
+    }
+    for (const d of p.dialogues) d.lines.forEach((l, i) => checkKanji(l.target, `ja dialogue ${d.id} line ${i + 1}`))
+    for (const u of course.grammarUnits) {
+      for (const e of u.examples) checkKanji(e.target, `ja ${u.id} example`)
+      for (const l of u.lessons) for (const q of l.quiz) { checkKanji(q.prompt, `ja ${q.id} prompt`); for (const o of q.options ?? []) checkKanji(o, `ja ${q.id} option`) }
+    }
   }
   stats[L] = `${p.decks.length} decks / ${cards} cards / ${p.listening.length} listening / ${p.dialogues.length} dialogues`
 }
