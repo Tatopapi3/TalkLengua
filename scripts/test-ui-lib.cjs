@@ -1,13 +1,24 @@
 #!/usr/bin/env node
 // Checks the small UI helpers that have real logic (the correction diff). Run: npm run test:ui
 const fs = require('fs'), path = require('path'), ts = require('typescript')
-const loadTs = rel => {
-  const file = path.join(__dirname, '..', rel)
+// Loads a TypeScript file with the compiler API; relative and "@/" imports are resolved the same way (lib/diff.ts imports
+// the CJK helpers), anything else comes from node_modules.
+const cache = new Map()
+const resolve = (from, spec) => {
+  const base = spec.startsWith('@/') ? path.join(__dirname, '..', spec.slice(2)) : path.resolve(path.dirname(from), spec)
+  for (const c of [base + '.ts', base + '.tsx', path.join(base, 'index.ts')]) if (fs.existsSync(c)) return c
+  throw new Error(`Cannot resolve ${spec} from ${from}`)
+}
+const loadFile = file => {
+  if (cache.has(file)) return cache.get(file).exports
   const out = ts.transpileModule(fs.readFileSync(file, 'utf8'), { compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2020 } }).outputText
   const mod = { exports: {} }
-  new Function('exports', 'module', out)(mod.exports, mod)
+  cache.set(file, mod)
+  const req = spec => (spec.startsWith('.') || spec.startsWith('@/') ? loadFile(resolve(file, spec)) : require(spec))
+  new Function('exports', 'module', 'require', out)(mod.exports, mod, req)
   return mod.exports
 }
+const loadTs = rel => loadFile(path.join(__dirname, '..', rel))
 const { diffSentence } = loadTs('lib/diff.ts')
 const { getDayStreak, getLast7Days } = loadTs('lib/progress/stats.ts')
 let failed = 0

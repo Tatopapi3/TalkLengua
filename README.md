@@ -99,6 +99,10 @@ A language is content plus registry entries, not new pages:
 | --- | --- | --- |
 | ![Animated score ring and feedback for a Portuguese word](docs/screenshots/pronunciation.png) | ![Phone layout with the bottom tab bar](docs/screenshots/mobile-learn.png) | ![Recording screen with a live waveform on a phone](docs/screenshots/mobile-pronunciation.png) |
 
+| Japanese course | Stroke order: trace mode (kana, kanji, hanzi) | Mandarin hanzi module |
+| --- | --- | --- |
+| ![Japanese course page with the lime accent and the language menu](docs/screenshots/learn-japanese.png) | ![Tracing あ over a grey guide, one stroke at a time](docs/screenshots/stroke-order-trace.png) | ![First hanzi module: pinyin, example words and a Strokes button per character](docs/screenshots/hanzi-module.png) |
+
 The AI replies in the conversation, quiz-explanation and pronunciation screenshots are sample responses (no API keys were used to capture them); everything else is the real app.
 
 ## Features

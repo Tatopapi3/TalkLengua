@@ -219,8 +219,8 @@
 @theme inline {
   --font-sans: var(--font-inter), ui-sans-serif, system-ui, -apple-system, "Segoe UI", "Apple SD Gothic Neo", "Malgun Gothic", sans-serif;
   --font-korean: var(--font-noto-kr), "Apple SD Gothic Neo", "Malgun Gothic", sans-serif;
-  --font-ja: var(--font-noto-jp), "Hiragino Sans", "Hiragino Kaku Gothic ProN", "Yu Gothic", Meiryo, sans-serif;
-  --font-zh: var(--font-noto-sc), "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+  --font-ja: var(--font-noto-jp, "Noto Sans JP"), "Hiragino Sans", "Hiragino Kaku Gothic ProN", "Yu Gothic", Meiryo, sans-serif;
+  --font-zh: var(--font-noto-sc, "Noto Sans SC"), "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
 
   --color-bg: var(--bg);
   --color-surface: var(--surface);

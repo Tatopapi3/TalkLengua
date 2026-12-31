@@ -1,5 +1,5 @@
 import type { Metadata, Viewport } from 'next'
-import { Inter, Noto_Sans_KR, Noto_Sans_JP, Noto_Sans_SC } from 'next/font/google'
+import { Inter, Noto_Sans_KR } from 'next/font/google'
 import { ThemeProvider } from '@/components/ui/ThemeProvider'
 import './globals.css'
 
@@ -7,10 +7,7 @@ import './globals.css'
 const inter = Inter({ subsets: ['latin', 'latin-ext'], variable: '--font-inter', display: 'swap' })
 const notoKr = Noto_Sans_KR({ subsets: ['latin'], variable: '--font-noto-kr', weight: ['400', '500', '600', '700'], display: 'swap' })
 
-// Japanese and Chinese text uses Noto Sans JP / SC. The browser downloads only the unicode-range slices a page actually
-// shows (no preload, so pages in other languages never fetch them), and the system CJK fonts are the fallback.
-const notoJp = Noto_Sans_JP({ subsets: ['latin'], variable: '--font-noto-jp', weight: ['400', '500', '700'], display: 'swap', preload: false })
-const notoSc = Noto_Sans_SC({ subsets: ['latin'], variable: '--font-noto-sc', weight: ['400', '500', '700'], display: 'swap', preload: false })
+// Noto Sans JP and Noto Sans SC are loaded per language, only on Japanese or Chinese pages (components/fonts).
 
 export const metadata: Metadata = {
   title: 'TalkLengua — Learn Korean and Portuguese with AI',
@@ -26,7 +23,7 @@ export const viewport: Viewport = {
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="en" className={`${inter.variable} ${notoKr.variable} ${notoJp.variable} ${notoSc.variable} h-full`} suppressHydrationWarning>
+    <html lang="en" className={`${inter.variable} ${notoKr.variable} h-full`} suppressHydrationWarning>
       <body className="min-h-full antialiased">
         <a href="#main" className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-[100] focus:rounded-xl focus:bg-surface focus:px-4 focus:py-2 focus:text-sm focus:font-semibold focus:text-fg focus:shadow-pop">
           Skip to content
