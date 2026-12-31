@@ -83,7 +83,7 @@ export interface GrammarUnit {
   title: string
   subtitle: string
   explanation: string
-  examples: { target: string; english: string }[]
+  examples: { target: string; english: string; /** Romaji (Japanese) or pinyin (Mandarin) shown under the sentence. */ reading?: string }[]
   lessons: Lesson[]
 }
 

@@ -161,6 +161,7 @@ export default function UnitPage({ params }: { params: Promise<{ lang: string; u
                 <li key={i} className="card anim-rise flex items-start gap-3 p-4" style={{ animationDelay: `${i * 60}ms` }}>
                   <div className="min-w-0 flex-1">
                     <p lang={langTag} className={`${fontCls} text-xl font-semibold leading-snug`}>{ex.target}</p>
+                    {ex.reading && <p className="mt-0.5 text-sm font-medium text-accent">{ex.reading}</p>}
                     <p className="mt-1 text-sm text-muted">{ex.english}</p>
                   </div>
                   <SpeakButton text={ex.target} lang={lang} size="sm" label={`Hear: ${ex.target}`} />

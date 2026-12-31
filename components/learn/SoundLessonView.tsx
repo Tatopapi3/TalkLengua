@@ -1,6 +1,8 @@
 'use client'
 
-import { langAttr } from '@/lib/lang'
+import { LANG_META, langAttr, type PlayableLang } from '@/lib/lang'
+import { hasStrokes, isStrokeLang } from '@/lib/strokes'
+import StrokeOrder from '@/components/strokes/StrokeOrder'
 import { notFound } from 'next/navigation'
 import { useState } from 'react'
 import { getCourse } from '@/content/courses'
@@ -18,6 +20,7 @@ export default function SoundLessonView({ lang, lessonId }: { lang: string; less
   if (!course || !lesson) notFound()
   const fontCls = targetFontClass(lang)
 
+  const [stroke, setStroke] = useState<string | null>(null)
   const [phase, setPhase] = useState<'learn' | 'quiz'>('learn')
   const [questionIndex, setQuestionIndex] = useState(0)
   const [selected, setSelected] = useState<string | null>(null)
@@ -121,7 +124,7 @@ export default function SoundLessonView({ lang, lessonId }: { lang: string; less
 
       {phase === 'learn' ? (
         <main id="main" className="mx-auto max-w-3xl px-4 pb-32 pt-8 sm:px-6 sm:pt-12">
-          <p className="eyebrow">{lang === 'ko' ? 'Hangul module' : 'Sounds & spelling'}</p>
+          <p className="eyebrow">{LANG_META[lang as PlayableLang]?.moduleLabel ?? 'Sounds & spelling'}</p>
           <h1 className="mt-2 text-3xl font-bold sm:text-4xl">{lesson.title}</h1>
           <p className="mt-2 text-muted">{lesson.description}</p>
 
@@ -134,13 +137,38 @@ export default function SoundLessonView({ lang, lessonId }: { lang: string; less
             </div>
           )}
 
+          {stroke && isStrokeLang(lang) && (() => {
+            const c = lesson.characters?.find(x => x.character === stroke)
+            return (
+              <div className="mt-8" id="stroke-panel">
+                <StrokeOrder key={stroke} lang={lang} char={stroke} reading={c?.romanization} meaning={c?.type === 'kana' ? undefined : c?.note} onClose={() => setStroke(null)} />
+              </div>
+            )
+          })()}
+
           {lesson.characters && lesson.characters.length > 0 && (
-            <ul className="mt-8 grid grid-cols-3 gap-3 sm:grid-cols-5" aria-label="Characters">
+            <ul className={`mt-8 grid gap-3 ${LANG_META[lang as PlayableLang]?.cjk ? 'grid-cols-2 sm:grid-cols-4 lg:grid-cols-5' : 'grid-cols-3 sm:grid-cols-5'}`} aria-label="Characters">
               {lesson.characters.map((char, i) => (
                 <li key={char.character} className="card anim-rise flex flex-col items-center gap-1 p-3.5 text-center" style={{ animationDelay: `${Math.min(i, 12) * 25}ms` }}>
                   <span lang={langTag} className={`${fontCls} text-4xl font-bold leading-none text-fg`}>{char.character}</span>
                   <span className="text-xs font-medium text-muted">{char.romanization}</span>
-                  <SpeakButton text={char.character} lang={lang} size="sm" label={`Hear ${char.character}`} />
+                  {char.example && (
+                    <span className="mt-1 text-xs leading-snug text-muted">
+                      <span lang={langTag} className={`${fontCls} font-semibold text-fg`}>{char.example}</span>
+                      {char.exampleReading && <span> · {char.exampleReading}</span>}
+                      {char.exampleEnglish && <span className="block italic">{char.exampleEnglish}</span>}
+                    </span>
+                  )}
+                  {char.note && <span className="text-[11px] leading-snug text-subtle">{char.note}</span>}
+                  <span className="mt-1 flex items-center gap-1.5">
+                    <SpeakButton text={char.character} lang={lang} size="sm" label={`Hear ${char.character}`} />
+                    {isStrokeLang(lang) && hasStrokes(lang, char.character) && (
+                      <button type="button" onClick={() => { setStroke(char.character); requestAnimationFrame(() => document.getElementById('stroke-panel')?.scrollIntoView({ behavior: 'smooth', block: 'center' })) }}
+                        className="flex h-9 items-center gap-1 rounded-full border border-line-strong bg-surface-2 px-3 text-xs font-semibold text-muted transition hover:border-accent-line hover:text-accent" aria-label={`Stroke order for ${char.character}`}>
+                        <span aria-hidden>✍️</span> Strokes
+                      </button>
+                    )}
+                  </span>
                 </li>
               ))}
             </ul>
@@ -169,7 +197,9 @@ export default function SoundLessonView({ lang, lessonId }: { lang: string; less
           {lesson.entries && lesson.entries.length > 0 && (
             <section className="mt-8" aria-label="Sound guide">
               <p className="mb-4 rounded-xl border border-line bg-surface-2 px-4 py-3 text-xs leading-relaxed text-muted">
-                Respelling guide: <b className="text-fg">CAPITALS</b> = stressed syllable · <b className="text-fg">~</b> = nasal vowel (let the air through your nose)
+                {lang === 'zh'
+                  ? <>Pinyin guide: the mark over the vowel is the tone: <b className="text-fg">ā</b> high and flat, <b className="text-fg">á</b> rising, <b className="text-fg">ǎ</b> dipping, <b className="text-fg">à</b> falling. No mark = neutral.</>
+                  : <>Respelling guide: <b className="text-fg">CAPITALS</b> = stressed syllable · <b className="text-fg">~</b> = nasal vowel (let the air through your nose)</>}
               </p>
               <ul className="space-y-3">
                 {lesson.entries.map((e, i) => (

@@ -2,6 +2,7 @@
 import Link from 'next/link'
 import { useLangDue } from '@/lib/srs/useLangDue'
 import { usePlacement } from '@/lib/practice/settings'
+import { isStrokeLang, strokeChars } from '@/lib/strokes'
 
 export interface PracticeCounts { decks: number; cards: number; listening: number; stories: number }
 
@@ -10,6 +11,7 @@ const ICON = {
   listen: 'M3 14v-2a9 9 0 0 1 18 0v2M3 14h3v5H3zM18 14h3v5h-3z',
   stories: 'M4 5.5A2.5 2.5 0 0 1 6.5 3H20v15H6.5A2.5 2.5 0 0 0 4 20.5zM8 7h8M8 11h6',
   placement: 'M3 17l6-6 4 4 8-8M15 7h6v6',
+  writing: 'M12 20h9M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z',
 }
 
 function Card({ href, icon, title, blurb, meta, badge }: { href: string; icon: string; title: string; blurb: string; meta: string; badge?: string }) {
@@ -37,6 +39,7 @@ export function PracticeCards({ lang, counts }: { lang: string; counts: Practice
       <Card href={`/learn/${lang}/vocab`} icon={ICON.vocab} title="Vocabulary" blurb="Flashcards that come back just before you forget them" meta={`${counts.decks} decks · ${counts.cards} words`} badge={ready && due > 0 ? `${due} due today` : undefined} />
       <Card href={`/learn/${lang}/listening`} icon={ICON.listen} title="Listening" blurb="Hear a sentence, then write it or pick its meaning" meta={`${counts.listening} sentences · slow playback`} />
       <Card href={`/learn/${lang}/stories`} icon={ICON.stories} title="Stories" blurb="Short conversations: tap any word to see what it means" meta={`${counts.stories} dialogues · comprehension questions`} />
+      {isStrokeLang(lang) && <Card href={`/learn/${lang}/writing`} icon={ICON.writing} title="Writing" blurb="Watch, trace and write characters stroke by stroke" meta={`${strokeChars(lang).length} characters · stroke order`} />}
       <Card href={`/learn/${lang}/placement`} icon={ICON.placement} title="Placement test" blurb="Not a beginner? Find the right place to start in about 3 minutes" meta={placed ? 'Taken · tap to retake' : '15 adaptive questions'} />
     </div>
   )

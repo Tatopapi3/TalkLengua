@@ -448,3 +448,13 @@
     transition-duration: 0.001ms !important;
   }
 }
+
+/* Stroke-order drawing: each stroke path has pathLength="1"; the dash slides in over 0.7s. */
+@keyframes stroke-draw {
+  from { stroke-dashoffset: 1; }
+  to { stroke-dashoffset: 0; }
+}
+.stroke-draw {
+  stroke-dasharray: 1 1.5;
+  animation: stroke-draw 0.7s linear both;
+}
