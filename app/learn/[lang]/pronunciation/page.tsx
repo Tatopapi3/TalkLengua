@@ -238,7 +238,7 @@ function ActiveQuest({
         }`}
       >
         <p lang={langTag} className={`${word.target.length <= 5 ? 'text-7xl sm:text-8xl' : word.target.length <= 9 ? 'text-5xl sm:text-6xl' : 'text-3xl sm:text-4xl'} ${fontCls} font-bold leading-tight`}>{word.target}</p>
-        <p className={`mt-3 text-base text-muted ${lang === 'ko' ? '' : 'font-mono'}`}>{word.respelling}</p>
+        <p className={`mt-3 text-base text-muted ${lang === 'ko' || lang === 'zh' ? '' : 'font-mono'}`}>{word.respelling}</p>
         <p className="text-sm text-subtle">{word.english}</p>
         {word.tip && (
           <p className="mx-auto mt-4 max-w-xs rounded-xl border border-accent-line bg-accent-soft px-3.5 py-2.5 text-sm leading-snug text-fg">
