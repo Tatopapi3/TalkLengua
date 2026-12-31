@@ -3,7 +3,7 @@ import { NextRequest, NextResponse } from 'next/server'
 import { z } from 'zod'
 import type { GrammarCorrection } from '@/types'
 import { clientIp, rateLimit, tooManyRequests } from '@/lib/apiGuard'
-import { LATIN_PROMPTS } from '@/lib/prompts'
+import { promptFacts } from '@/lib/prompts'
 
 const client = new Anthropic()
 
@@ -57,7 +57,7 @@ export async function POST(req: NextRequest) {
     const { languageCode, scenario, formality, cefrLevel, history, userMessage, strict } = parsed.data
 
     const scenarioLabel = SCENARIO_LABELS[scenario] ?? scenario
-    const latin = LATIN_PROMPTS[languageCode]
+    const latin = promptFacts(languageCode)
     const formalityDesc =
       languageCode === 'ko' ? KOREAN_FORMALITY[formality] : languageCode === 'pt' ? PORTUGUESE_REGISTER[formality] : latin ? latin.registers[formality] : formality
 
@@ -147,7 +147,7 @@ Rules:
 4. If the learner's message had no errors, return \`"corrections": []\`.
 5. Correct real mistakes: ${latin.mistakes}. If the only problem is missing accents or special letters, include one gentle correction for it.
 6. Never break character in the ${latin.name} response. Put all English in the corrections JSON only.
-7. If the learner writes mostly in English, answer in very simple ${latin.name} and gently invite them to try in ${latin.name}.`
+7. If the learner writes mostly in English, answer in very simple ${latin.name} and gently invite them to try in ${latin.name}.${latin.extra ? `\n8. ${latin.extra}` : ''}`
       : `You are a conversation partner. Respond in the target language in 1–3 sentences. Then return a JSON block:
 \`\`\`json
 {"corrections": [{"original": "...", "corrected": "...", "explanation": "..."}]}\`\`\`

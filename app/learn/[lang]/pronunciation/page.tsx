@@ -11,6 +11,8 @@ import { AppNav, TabBarSpacer } from '@/components/ui/AppNav'
 import { ProgressBar, ProgressRing } from '@/components/ui/bits'
 import { StrictToggle } from '@/components/practice/StrictToggle'
 import { useSettings } from '@/lib/practice/settings'
+import { normalizeText } from '@/lib/practice/match'
+import { scriptKey } from '@/lib/practice/cjk'
 import type { PronunciationQuestN as PronunciationQuest } from '@/types'
 
 // ── helpers ──────────────────────────────────────────────────────────────────
@@ -46,6 +48,12 @@ async function gradePronunciation(
       const t = target.replace(/[^가-힣]/g, '')
       // strict: the recognizer must have written the Korean word itself
       correct = strict ? h === t.toLowerCase() || h === r : h === r || h.includes(r) || r.includes(h)
+    } else if (languageCode === 'ja' || languageCode === 'zh') {
+      // Japanese / Chinese: the recognizer returns the written text. Compare scripts with spaces and punctuation removed
+      // (kana folded for Japanese); for Mandarin also accept the toneless pinyin, never an empty string.
+      const h = languageCode === 'ja' ? scriptKey(heard) : normalizeText(heard)
+      const t = languageCode === 'ja' ? scriptKey(target) : normalizeText(target)
+      correct = !!h && !!t && (strict ? h === t : h === t || h.includes(t) || t.includes(h))
     } else {
       // Latin-script languages: the recognizer returns the written word, so compare spellings without accents
       const h = stripAccents(heard.trim().toLowerCase()).replace(/[^a-z ]/g, '')
@@ -230,7 +238,7 @@ function ActiveQuest({
         }`}
       >
         <p lang={langTag} className={`${word.target.length <= 5 ? 'text-7xl sm:text-8xl' : word.target.length <= 9 ? 'text-5xl sm:text-6xl' : 'text-3xl sm:text-4xl'} ${fontCls} font-bold leading-tight`}>{word.target}</p>
-        <p className={`mt-3 text-base text-muted ${lang === 'ko' ? '' : 'font-mono'}`}>{word.respelling}</p>
+        <p className={`mt-3 text-base text-muted ${lang === 'ko' || lang === 'zh' ? '' : 'font-mono'}`}>{word.respelling}</p>
         <p className="text-sm text-subtle">{word.english}</p>
         {word.tip && (
           <p className="mx-auto mt-4 max-w-xs rounded-xl border border-accent-line bg-accent-soft px-3.5 py-2.5 text-sm leading-snug text-fg">

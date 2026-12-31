@@ -60,6 +60,18 @@
   --it-solid: #a21caf;
   --it-soft: rgba(162, 28, 175, 0.08);
   --it-line: rgba(162, 28, 175, 0.3);
+  /* Japanese: lime */
+  --ja: #3f6212;
+  --ja-2: #b45309;
+  --ja-solid: #4d7c0f;
+  --ja-soft: rgba(77, 124, 15, 0.1);
+  --ja-line: rgba(77, 124, 15, 0.34);
+  /* Mandarin: orange */
+  --zh: #c2410c;
+  --zh-2: #ca8a04;
+  --zh-solid: #c2410c;
+  --zh-soft: rgba(194, 65, 12, 0.08);
+  --zh-line: rgba(194, 65, 12, 0.3);
   /* feedback */
   --ok: #166534;
   --ok-soft: rgba(21, 128, 61, 0.1);
@@ -118,6 +130,16 @@
   --it-solid: #a21caf;
   --it-soft: rgba(232, 121, 249, 0.11);
   --it-line: rgba(232, 121, 249, 0.36);
+  --ja: #a3e635;
+  --ja-2: #fde047;
+  --ja-solid: #4d7c0f;
+  --ja-soft: rgba(163, 230, 53, 0.1);
+  --ja-line: rgba(163, 230, 53, 0.34);
+  --zh: #fb923c;
+  --zh-2: #fcd34d;
+  --zh-solid: #c2410c;
+  --zh-soft: rgba(251, 146, 60, 0.11);
+  --zh-line: rgba(251, 146, 60, 0.36);
   --ok: #4ade80;
   --ok-soft: rgba(74, 222, 128, 0.1);
   --ok-line: rgba(74, 222, 128, 0.4);
@@ -134,7 +156,7 @@
   color-scheme: dark;
 }
 
-/* The accent follows the language being studied. Pages set data-lang="ko" | "pt" | "es" | "fr" | "de" | "it";
+/* The accent follows the language being studied. Pages set data-lang="ko" | "pt" | "es" | "fr" | "de" | "it" | "ja" | "zh";
    anything else (home, progress) falls back to the Korean accent. */
 :root,
 [data-lang="ko"] {
@@ -179,10 +201,26 @@
   --accent-soft: var(--it-soft);
   --accent-line: var(--it-line);
 }
+[data-lang="ja"] {
+  --accent: var(--ja);
+  --accent-2: var(--ja-2);
+  --accent-solid: var(--ja-solid);
+  --accent-soft: var(--ja-soft);
+  --accent-line: var(--ja-line);
+}
+[data-lang="zh"] {
+  --accent: var(--zh);
+  --accent-2: var(--zh-2);
+  --accent-solid: var(--zh-solid);
+  --accent-soft: var(--zh-soft);
+  --accent-line: var(--zh-line);
+}
 
 @theme inline {
   --font-sans: var(--font-inter), ui-sans-serif, system-ui, -apple-system, "Segoe UI", "Apple SD Gothic Neo", "Malgun Gothic", sans-serif;
   --font-korean: var(--font-noto-kr), "Apple SD Gothic Neo", "Malgun Gothic", sans-serif;
+  --font-ja: var(--font-noto-jp, "Noto Sans JP"), "Hiragino Sans", "Hiragino Kaku Gothic ProN", "Yu Gothic", Meiryo, sans-serif;
+  --font-zh: var(--font-noto-sc, "Noto Sans SC"), "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
 
   --color-bg: var(--bg);
   --color-surface: var(--surface);
@@ -247,6 +285,20 @@
     word-break: keep-all;
     overflow-wrap: break-word;
     line-height: 1.55;
+  }
+  /* Japanese and Chinese have no spaces between words: let lines break anywhere except before closing punctuation,
+     and give the taller glyphs room. */
+  :where(.font-ja, [lang="ja"], [lang="ja-JP"]) {
+    font-family: var(--font-ja);
+    line-break: strict;
+    overflow-wrap: anywhere;
+    line-height: 1.65;
+  }
+  :where(.font-zh, [lang="zh"], [lang="zh-CN"]) {
+    font-family: var(--font-zh);
+    line-break: strict;
+    overflow-wrap: anywhere;
+    line-height: 1.65;
   }
   :where([lang="pt-BR"], [lang="pt"], [lang^="es"], [lang^="fr"], [lang^="de"], [lang^="it"]) {
     line-height: 1.5;
@@ -395,4 +447,14 @@
     animation-iteration-count: 1 !important;
     transition-duration: 0.001ms !important;
   }
+}
+
+/* Stroke-order drawing: each stroke path has pathLength="1"; the dash slides in over 0.7s. */
+@keyframes stroke-draw {
+  from { stroke-dashoffset: 1; }
+  to { stroke-dashoffset: 0; }
+}
+.stroke-draw {
+  stroke-dasharray: 1 1.5;
+  animation: stroke-draw 0.7s linear both;
 }

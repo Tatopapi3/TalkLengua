@@ -16,9 +16,9 @@ describe('language registry', () => {
   it('Korean and Portuguese stay first; the others are second tier', () => {
     expect(PLAYABLE_LANGS.slice(0, 2)).toEqual(['ko', 'pt'])
     expect(FEATURED_LANGS).toEqual(['ko', 'pt'])
-    expect([...MORE_LANGS].sort()).toEqual(['de', 'es', 'fr', 'it'])
+    expect([...MORE_LANGS].sort()).toEqual(['de', 'es', 'fr', 'it', 'ja', 'zh'])
     expect(PRIMARY_LANGUAGES.map(l => l.code)).toEqual(['ko', 'pt'])
-    expect(MORE_LANGUAGES.map(l => l.code).sort()).toEqual(['de', 'es', 'fr', 'it'])
+    expect(MORE_LANGUAGES.map(l => l.code).sort()).toEqual(['de', 'es', 'fr', 'it', 'ja', 'zh'])
   })
   it('every playable language has a course, practice content, a conversation partner and an accent', () => {
     for (const code of PLAYABLE_LANGS) {
@@ -40,7 +40,7 @@ describe('language registry', () => {
     expect(isPlayable('ru')).toBe(false)
   })
   it('the AI prompt facts cover es, fr, de, it and give three registers each', () => {
-    for (const code of MORE_LANGS) {
+    for (const code of MORE_LANGS.filter(c => c !== 'ja' && c !== 'zh')) {
       const f = LATIN_PROMPTS[code]
       expect(f, code).toBeTruthy()
       expect(Object.keys(f.registers).sort()).toEqual(['casual', 'formal', 'polite'])

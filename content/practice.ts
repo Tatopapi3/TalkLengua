@@ -19,6 +19,12 @@ import { germanDialogues } from './german/dialogues'
 import { italianDecks } from './italian/vocab'
 import { italianListening } from './italian/listening'
 import { italianDialogues } from './italian/dialogues'
+import { japaneseDecks } from './japanese/vocab'
+import { japaneseListening } from './japanese/listening'
+import { japaneseDialogues } from './japanese/dialogues'
+import { chineseDecks } from './chinese/vocab'
+import { chineseListening } from './chinese/listening'
+import { chineseDialogues } from './chinese/dialogues'
 
 export const PRACTICE: Partial<Record<LanguageCode, PracticeContent>> = {
   ko: { decks: koreanDecks, listening: koreanListening, dialogues: koreanDialogues },
@@ -27,6 +33,8 @@ export const PRACTICE: Partial<Record<LanguageCode, PracticeContent>> = {
   fr: { decks: frenchDecks, listening: frenchListening, dialogues: frenchDialogues },
   de: { decks: germanDecks, listening: germanListening, dialogues: germanDialogues },
   it: { decks: italianDecks, listening: italianListening, dialogues: italianDialogues },
+  ja: { decks: japaneseDecks, listening: japaneseListening, dialogues: japaneseDialogues },
+  zh: { decks: chineseDecks, listening: chineseListening, dialogues: chineseDialogues },
 }
 
 export const getPractice = (lang: string): PracticeContent | undefined => PRACTICE[lang as LanguageCode]

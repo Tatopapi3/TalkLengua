@@ -9,6 +9,8 @@ import { spanishGrammarUnits, spanishSoundLessons, spanishQuests } from './spani
 import { frenchGrammarUnits, frenchSoundLessons, frenchQuests } from './french'
 import { germanGrammarUnits, germanSoundLessons, germanQuests } from './german'
 import { italianGrammarUnits, italianSoundLessons, italianQuests } from './italian'
+import { japaneseGrammarUnits, japaneseSoundLessons, japaneseQuests } from './japanese'
+import { chineseGrammarUnits, chineseSoundLessons, chineseQuests } from './chinese'
 
 export interface Course {
   code: LanguageCode
@@ -157,9 +159,49 @@ const italian: Course = {
   conversationHref: '/conversation?lang=it',
 }
 
-export const COURSES: Partial<Record<LanguageCode, Course>> = { ko: korean, pt: portuguese, es: spanish, fr: french, de: german, it: italian }
+const japanese: Course = {
+  code: 'ja',
+  soundLessons: japaneseSoundLessons,
+  soundsPath: 'sounds',
+  grammarUnits: japaneseGrammarUnits,
+  pronunciationQuests: japaneseQuests,
+  ui: {
+    intro:
+      'Start with the writing system: hiragana first, then katakana, then your first kanji. Each character comes with an example word, audio and a stroke-order animation you can trace. Then work through the grammar units in order, practise out loud, and chat with the AI partner. Everything here is standard Japanese in the polite です / ます style.',
+    soundsBadge: 'START HERE',
+    soundsHeading: 'Kana & Kanji',
+    soundsBlurb: 'Ten short modules: hiragana, katakana, combined sounds and your first 53 kanji. Recommended first, but nothing is locked.',
+    soundIcons: ['あ', 'は', 'が', 'ア', 'ハ', 'ガ', '🔗', '一', '日', '学'],
+    pronunciationBlurb: 'Speak Japanese words out loud — the app listens and scores you',
+    comingUnits: 0,
+    comingNext: 'Plain-form verbs, the て-form, the past tense of adjectives and A2 units on food, travel and daily life.',
+  },
+  conversationHref: '/conversation?lang=ja',
+}
 
-export const COURSE_LIST: Course[] = [korean, portuguese, spanish, french, german, italian]
+const chinese: Course = {
+  code: 'zh',
+  soundLessons: chineseSoundLessons,
+  soundsPath: 'sounds',
+  grammarUnits: chineseGrammarUnits,
+  pronunciationQuests: chineseQuests,
+  ui: {
+    intro:
+      'Start with the sounds: pinyin spells Mandarin with the Roman alphabet, and the four tones change the meaning of a word. Then meet your first hanzi (Chinese characters) with a stroke-order animation you can trace. Work through the grammar units in order, practise out loud, and chat with the AI partner. Everything here is Mandarin (Putonghua) in Simplified characters.',
+    soundsBadge: 'START HERE',
+    soundsHeading: 'Pinyin, Tones & Hanzi',
+    soundsBlurb: 'Six short modules: initials, finals, the four tones, tone changes and your first 63 hanzi. Recommended first, but nothing is locked.',
+    soundIcons: ['🔤', '🔡', '🎵', '🔀', '字', '人'],
+    pronunciationBlurb: 'Speak Mandarin words out loud — the app listens and scores you',
+    comingUnits: 0,
+    comingNext: 'The completed-action 了, comparisons with 比, directions and A2 units on food, travel and daily life.',
+  },
+  conversationHref: '/conversation?lang=zh',
+}
+
+export const COURSES: Partial<Record<LanguageCode, Course>> = { ko: korean, pt: portuguese, es: spanish, fr: french, de: german, it: italian, ja: japanese, zh: chinese }
+
+export const COURSE_LIST: Course[] = [korean, portuguese, spanish, french, german, italian, japanese, chinese]
 
 export function getCourse(code: string): Course | undefined {
   return COURSES[code as LanguageCode]

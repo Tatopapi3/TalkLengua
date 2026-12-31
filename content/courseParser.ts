@@ -10,10 +10,16 @@
 //   mc | topic | prompt | CORRECT | wrong | wrong | wrong
 //   mca | topic | prompt | audio text | CORRECT | wrong | wrong | wrong      (speaker button reads the audio text)
 //
+//   Script modules (Japanese kana and kanji, Mandarin hanzi) add, after the intro:
+//   chartype: kana | kanji | hanzi
+//   ## characters
+//   character | romaji or pinyin | example word | example reading | example meaning | note (optional)
+//   (stroke-order data is attached automatically when public/strokes has the character)
+//
 // GRAMMAR (parseGrammarUnits)
 //   # level | title | subtitle                       starts a unit (id = `${lang}-g-${nn}`)
 //   ## explanation                                   (free text, one or more lines)
-//   ## examples                                      (target | English, one per line)
+//   ## examples                                      (target | English [| romaji or pinyin], one per line)
 //   ## lesson | title                                (free text; a unit has one or more lessons)
 //   ## quiz                                          (belongs to the lesson above)
 //   mc | topic | prompt | CORRECT | wrong | wrong | wrong
@@ -28,6 +34,7 @@
 // (by question id) so the right answer is not always first on screen. Keep respellings in the app's convention.
 import type { CEFRLevel, GrammarUnit, Lesson, LanguageCode, PronunciationQuestN, QuizQuestion, SoundLesson } from '@/types'
 import { hashSeed, mulberry32, shuffled } from '@/lib/practice/rng'
+import { hasStrokes } from '@/lib/strokes'
 
 const LEVELS: CEFRLevel[] = ['A1', 'A2', 'B1', 'B2']
 const fields = (line: string) => line.split(' | ').map(f => f.trim())
@@ -38,7 +45,7 @@ function lvl(v: string, where: string): CEFRLevel {
   return v as CEFRLevel
 }
 
-const LANG_NAME: Record<string, string> = { es: 'Spanish', fr: 'French', de: 'German', it: 'Italian', pt: 'Portuguese', ko: 'Korean' }
+const LANG_NAME: Record<string, string> = { es: 'Spanish', fr: 'French', de: 'German', it: 'Italian', pt: 'Portuguese', ko: 'Korean', ja: 'Japanese', zh: 'Chinese' }
 
 function parseQuestion(lang: string, id: string, line: string, level: CEFRLevel): QuizQuestion {
   const f = fields(line)
@@ -70,8 +77,11 @@ export function parseSoundLessons(lang: string, text: string): SoundLesson[] {
   const out: SoundLesson[] = []
   let cur: SoundLesson | null = null
   let inQuiz = false
+  let inChars = false
+  let charType: 'kana' | 'kanji' | 'hanzi' = 'kana'
   for (const line of rows(text)) {
     if (line.startsWith('# ')) {
+      inChars = false
       const [suffix, emoji, title, description] = fields(line.slice(2))
       if (!suffix || !emoji || !title || !description) throw new Error(`${lang}: bad sounds header "${line}"`)
       cur = { id: `${lang}-sounds-${suffix}`, title, description, emoji, entries: [], quiz: [] }
@@ -81,7 +91,23 @@ export function parseSoundLessons(lang: string, text: string): SoundLesson[] {
     }
     if (!cur) throw new Error(`${lang}: sounds line before a header: "${line}"`)
     if (line.startsWith('intro:')) { cur.intro = line.slice(6).trim(); continue }
-    if (line.trim() === '## quiz') { inQuiz = true; continue }
+    if (line.startsWith('chartype:')) {
+      const t = line.slice(9).trim()
+      if (t !== 'kana' && t !== 'kanji' && t !== 'hanzi') throw new Error(`${cur.id}: bad chartype "${t}"`)
+      charType = t
+      continue
+    }
+    if (line.trim() === '## characters') { inChars = true; cur.characters = []; continue }
+    if (line.trim() === '## quiz') { inQuiz = true; inChars = false; continue }
+    if (inChars && !inQuiz) {
+      const f = fields(line)
+      if (f.length < 5 || f.length > 6) throw new Error(`${lang} ${cur.id}: character needs 5-6 fields: "${line}"`)
+      cur.characters!.push({
+        character: f[0], romanization: f[1], type: charType, example: f[2], exampleReading: f[3], exampleEnglish: f[4],
+        ...(f[5] ? { note: f[5] } : {}), ...(hasStrokes(lang, f[0]) ? { strokes: true } : {}),
+      })
+      continue
+    }
     if (inQuiz) {
       const n = cur.quiz.length + 1
       cur.quiz.push(parseQuestion(lang, `${cur.id.replace('-sounds-', '-sq-')}-${n}`, line.trim(), 'A1'))
@@ -130,8 +156,8 @@ export function parseGrammarUnits(lang: string, text: string): GrammarUnit[] {
     if (section === 'explanation') expl.push(line)
     else if (section === 'examples') {
       const f = fields(line)
-      if (f.length !== 2) throw new Error(`${lang} ${u.id}: example needs "target | English": "${line}"`)
-      u.examples.push({ target: f[0], english: f[1] })
+      if (f.length < 2 || f.length > 3) throw new Error(`${lang} ${u.id}: example needs "target | English" (optionally "| reading"): "${line}"`)
+      u.examples.push({ target: f[0], english: f[1], ...(f[2] ? { reading: f[2] } : {}) })
     } else if (section === 'lesson') content.push(line)
     else if (section === 'quiz' && lesson) {
       const unitNo = u.id.split('-').pop()

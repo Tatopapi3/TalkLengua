@@ -1,6 +1,6 @@
 export type CEFRLevel = 'A1' | 'A2' | 'B1' | 'B2'
 
-export type LanguageCode = 'ko' | 'pt' | 'ru' | 'es' | 'en' | 'fr' | 'de' | 'it'
+export type LanguageCode = 'ko' | 'pt' | 'ru' | 'es' | 'en' | 'fr' | 'de' | 'it' | 'ja' | 'zh'
 
 export type Formality = 'casual' | 'polite' | 'formal'
 
@@ -20,8 +20,16 @@ export interface Language {
 export interface HangulCharacter {
   character: string
   romanization: string
-  type: 'consonant' | 'vowel' | 'compound_vowel' | 'tense_consonant'
+  type: 'consonant' | 'vowel' | 'compound_vowel' | 'tense_consonant' | 'kana' | 'kanji' | 'hanzi'
   audioUrl?: string
+  /** Japanese and Mandarin script modules: an example word, its reading and its meaning. */
+  example?: string
+  exampleReading?: string
+  exampleEnglish?: string
+  /** One short note (a reading, a tip). */
+  note?: string
+  /** True when stroke-order data ships for this character (see lib/strokes). */
+  strokes?: boolean
 }
 
 /** One spelling-to-sound entry in a 'Sounds & spelling' module (the Portuguese counterpart of a Hangul character). */
@@ -75,7 +83,7 @@ export interface GrammarUnit {
   title: string
   subtitle: string
   explanation: string
-  examples: { target: string; english: string }[]
+  examples: { target: string; english: string; /** Romaji (Japanese) or pinyin (Mandarin) shown under the sentence. */ reading?: string }[]
   lessons: Lesson[]
 }
 
@@ -163,6 +171,8 @@ export interface VocabCard {
   target: string
   /** Romanization (Korean) or respelling (Portuguese). */
   respelling: string
+  /** Japanese only: the kana reading (typed answers accept it). Respelling holds the romaji. */
+  reading?: string
   english: string
   /** An example sentence in the target language and its English translation. */
   example: string
@@ -184,6 +194,10 @@ export interface ListeningItem {
   level: CEFRLevel
   target: string
   respelling: string
+  /** Japanese only: the kana reading (typed answers accept it). Respelling holds the romaji. */
+  reading?: string
+  /** Japanese and Mandarin only: the sentence split into words (the text itself has no spaces). */
+  tokens?: string[]
   english: string
 }
 
@@ -191,6 +205,8 @@ export interface DialogueLine {
   speaker: string
   target: string
   respelling: string
+  /** Japanese and Mandarin only: the line split into words (the text itself has no spaces). */
+  tokens?: string[]
   english: string
 }
 
