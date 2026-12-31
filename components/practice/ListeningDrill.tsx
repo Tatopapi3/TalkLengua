@@ -1,5 +1,5 @@
 'use client'
-import { LANG_META, langAttr, langFont, type PlayableLang } from '@/lib/lang'
+import { LANG_META, viaLabel, langAttr, langFont, type PlayableLang } from '@/lib/lang'
 import Link from 'next/link'
 import { useMemo, useRef, useState } from 'react'
 import type { CEFRLevel, ListeningItem } from '@/types'
@@ -19,12 +19,12 @@ type Level = 'all' | CEFRLevel
 const ROUND = 10
 const SLOW = 0.65
 
-function DiffLine({ words, tone, lang }: { words: Seg[][]; tone: 'bad' | 'ok'; lang: string }) {
+function DiffLine({ words, tone, lang, spaced = true }: { words: Seg[][]; tone: 'bad' | 'ok'; lang: string; spaced?: boolean }) {
   return (
     <p lang={langAttr(lang)} className={`${langFont(lang)} text-lg leading-relaxed`}>
       {words.map((w, i) => (
         <span key={i}>
-          {i > 0 ? ' ' : ''}
+          {i > 0 && spaced ? ' ' : ''}
           {w.map((s, j) => s.changed
             ? <span key={j} className={tone === 'bad' ? 'rounded bg-bad-soft px-0.5 text-bad line-through' : 'rounded bg-ok-soft px-0.5 font-semibold text-ok'}>{s.text}</span>
             : <span key={j}>{s.text}</span>)}
@@ -43,7 +43,7 @@ export default function ListeningDrill({ lang, items, backHref }: { lang: Playab
   const [phase, setPhase] = useState<'intro' | 'play' | 'done'>('intro')
   const [mode, setMode] = useState<DrillMode>('dictation')
   const [level, setLevel] = useState<Level>('all')
-  const [input, setInput] = useState<'tiles' | 'type'>(lang === 'ko' ? 'tiles' : 'type')
+  const [input, setInput] = useState<'tiles' | 'type'>(LANG_META[lang].script ? 'tiles' : 'type')
   const [round, setRound] = useState<ListeningItem[]>([])
   const [idx, setIdx] = useState(0)
   const [score, setScore] = useState(0)
@@ -79,11 +79,11 @@ export default function ListeningDrill({ lang, items, backHref }: { lang: Playab
       const chosen = tiles.map(i => bank[i])
       if (!chosen.length) return
       const ok = tilesMatch(chosen, item.target)
-      setResult({ correct: ok, answer: chosen.join(' ') })
+      setResult({ correct: ok, answer: chosen.join(LANG_META[lang].cjk ? '' : ' ') })
       finish(ok)
     } else {
       if (!typed.trim()) return
-      const r = gradeTyped(typed, item.target, item.respelling, lang, { ignoreAccents: settings.ignoreAccents })
+      const r = gradeTyped(typed, item.target, item.respelling, lang, { ignoreAccents: settings.ignoreAccents, reading: item.reading })
       setResult({ correct: r.correct, answer: typed.trim(), accentOnly: r.accentOnly, viaRespelling: r.viaRespelling })
       finish(r.correct)
     }
@@ -138,7 +138,7 @@ export default function ListeningDrill({ lang, items, backHref }: { lang: Playab
             <fieldset className="mt-6">
               <legend className="eyebrow mb-3">How do you want to answer?</legend>
               <div className="flex flex-wrap gap-2">
-                {([['tiles', 'Tap the words'], ['type', lang === 'ko' ? 'Type it (Hangul or romanization)' : 'Type it']] as const).map(([id, label]) => (
+                {([['tiles', 'Tap the words'], ['type', LANG_META[lang].script ? `Type it (${LANG_META[lang].typePlaceholder})` : 'Type it']] as const).map(([id, label]) => (
                   <label key={id} className={`cursor-pointer rounded-full border px-4 py-1.5 text-sm font-semibold transition focus-within:ring-2 focus-within:ring-accent ${input === id ? 'border-accent bg-accent-soft text-accent' : 'border-line-strong bg-surface text-muted hover:border-accent-line'}`}>
                     <input type="radio" name="input" value={id} checked={input === id} onChange={() => setInput(id)} className="sr-only" />
                     {label}
@@ -186,7 +186,7 @@ export default function ListeningDrill({ lang, items, backHref }: { lang: Playab
   const answered = mode === 'dictation' ? result !== null : picked !== null
   const correct = mode === 'dictation' ? !!result?.correct : picked === item.english
   const diff = result && !result.correct ? diffSentence(result.answer, item.target) : null
-  const targetWords = wordsOf(item.target).length
+  const targetWords = (item.tokens ?? wordsOf(item.target)).length
 
   return (
     <div data-lang={lang} className="min-h-screen">
@@ -229,7 +229,7 @@ export default function ListeningDrill({ lang, items, backHref }: { lang: Playab
               <form onSubmit={e => { e.preventDefault(); checkDictation() }} className="flex flex-col gap-3 sm:flex-row">
                 <label htmlFor="dict" className="sr-only">What you heard</label>
                 <input id="dict" autoFocus value={typed} onChange={e => setTyped(e.target.value)} disabled={!!result} lang={langTag} autoComplete="off" autoCapitalize="off" spellCheck={false}
-                  placeholder={lang === 'ko' ? LANG_META.ko.typePlaceholder : 'Type what you hear'}
+                  placeholder={LANG_META[lang].script ? LANG_META[lang].typePlaceholder : 'Type what you hear'}
                   className={`${fontCls} min-h-14 flex-1 rounded-2xl border-2 border-line-strong bg-sunken px-4 text-lg text-fg placeholder:text-subtle focus:border-accent focus:outline-none disabled:opacity-60`} />
               </form>
             )}
@@ -244,15 +244,15 @@ export default function ListeningDrill({ lang, items, backHref }: { lang: Playab
             <p className={`text-lg font-bold ${correct ? 'text-ok' : 'text-bad'}`}>{correct ? 'Correct!' : 'Not quite'}</p>
             {diff && (
               <div className="mt-3 space-y-2">
-                <div><p className="eyebrow mb-0.5">You wrote</p><DiffLine words={diff.original} tone="bad" lang={lang} /></div>
-                <div><p className="eyebrow mb-0.5">It was</p><DiffLine words={diff.corrected} tone="ok" lang={lang} /></div>
+                <div><p className="eyebrow mb-0.5">You wrote</p><DiffLine words={diff.original} tone="bad" lang={lang} spaced={diff.spaced} /></div>
+                <div><p className="eyebrow mb-0.5">It was</p><DiffLine words={diff.corrected} tone="ok" lang={lang} spaced={diff.spaced} /></div>
               </div>
             )}
             {(!diff || mode === 'meaning') && <p lang={langTag} className={`${fontCls} mt-2 text-lg font-semibold`}>{item.target}</p>}
             <p className="mt-1 text-sm text-subtle">{item.respelling}</p>
             <p className="text-sm text-muted">{item.english}</p>
-            {result?.accentOnly && <p className="mt-2 text-sm font-medium text-warn">{result.correct ? 'Right words. Watch the accents: ' : 'Accents matter here: '}{item.target}</p>}
-            {result?.viaRespelling && <p className="mt-2 text-sm text-muted">Romanization accepted. In Hangul: {item.target}</p>}
+            {result?.accentOnly && <p className="mt-2 text-sm font-medium text-warn">{lang === 'zh' ? (result.correct ? 'Right sounds. Watch the tones: ' : 'Tones matter here: ') : (result.correct ? 'Right words. Watch the accents: ' : 'Accents matter here: ')}{item.target}</p>}
+            {result?.viaRespelling && <p className="mt-2 text-sm text-muted">{viaLabel(lang)} accepted. As written: {item.target}</p>}
             <button ref={continueRef} onClick={next} className={`${correct ? 'btn-primary' : 'btn-danger'} mt-4 w-full sm:w-auto sm:min-w-40`}>{idx + 1 >= round.length ? 'See results' : 'Continue'}</button>
           </section>
         )}

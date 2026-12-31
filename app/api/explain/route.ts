@@ -25,6 +25,8 @@ const LANGUAGE_NAMES: Record<string, string> = {
   fr: 'French',
   de: 'German',
   it: 'Italian',
+  ja: 'Japanese',
+  zh: 'Mandarin Chinese',
 }
 
 export async function POST(req: NextRequest) {

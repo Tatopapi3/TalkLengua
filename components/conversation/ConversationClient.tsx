@@ -190,14 +190,62 @@ const CONFIG: Record<Lang, LangConfig> = {
     error: 'Mi dispiace, si è verificato un errore. Riprova.',
     learnHref: '/learn/it',
   },
+  ja: {
+    name: 'Japanese',
+    flag: '🇯🇵',
+    fontCls: 'font-ja',
+    scenarioDesc: {
+      introduce_yourself: '自己紹介 (jikoshōkai): tell Claude who you are',
+      order_food: '注文 (chūmon): practise ordering at a restaurant in Japan',
+      ask_directions: '道を聞く (michi o kiku): find your way around the city',
+      make_a_friend: '友だちになる (tomodachi ni naru): casual small talk',
+      at_work: '仕事 (shigoto): professional Japanese',
+      free_chat: 'フリートーク (furī tōku): talk about anything',
+    },
+    formality: [
+      { id: 'casual', label: 'Casual', native: 'タメ口', description: 'Friends and family: plain form (だ / する), relaxed everyday Japanese' },
+      { id: 'polite', label: 'Polite', native: '丁寧語', description: 'Everyday adult situations: です / ます style, recommended for learners' },
+      { id: 'formal', label: 'Formal', native: '敬語', description: 'Respectful keigo for work and customer service (kept simple at A1)' },
+    ],
+    levelTitle: 'Speech style (how formal to be)',
+    intro: 'Have a real Japanese conversation with Claude. Choose a scenario and a speech style. Claude will answer in Japanese and correct your grammar inline.',
+    emptyHint: 'Start the conversation: type or speak in Japanese. Kana, kanji or romaji all work, and Claude will gently point out mistakes.',
+    placeholder: '日本語で書いてください (Type in Japanese)',
+    error: 'すみません、エラーが発生しました。もう一度お試しください。',
+    learnHref: '/learn/ja',
+  },
+  zh: {
+    name: 'Mandarin Chinese',
+    flag: '🇨🇳',
+    fontCls: 'font-zh',
+    scenarioDesc: {
+      introduce_yourself: '自我介绍 (zìwǒ jièshào): tell Claude who you are',
+      order_food: '点餐 (diǎncān): practise ordering at a restaurant in China',
+      ask_directions: '问路 (wèn lù): find your way around the city',
+      make_a_friend: '交朋友 (jiāo péngyou): casual small talk',
+      at_work: '工作 (gōngzuò): professional Mandarin',
+      free_chat: '自由聊天 (zìyóu liáotiān): talk about anything',
+    },
+    formality: [
+      { id: 'casual', label: 'Casual', native: '随便', description: 'Friends and family: 你, relaxed everyday Mandarin' },
+      { id: 'polite', label: 'Polite', native: '礼貌', description: 'Everyday adult situations: 你 / 请, clear and courteous, recommended' },
+      { id: 'formal', label: 'Formal', native: '正式', description: 'Respectful 您 with full polite phrases: work, officials' },
+    ],
+    levelTitle: 'Register (how formal to be)',
+    intro: 'Have a real Mandarin conversation with Claude. Choose a scenario and a register. Claude will answer in Simplified Chinese and correct your grammar inline.',
+    emptyHint: 'Start the conversation: type or speak in Mandarin. Hanzi or pinyin both work, and Claude will gently point out mistakes.',
+    placeholder: '请用中文写 (Type in Chinese)',
+    error: '对不起，出错了。请再试一次。',
+    learnHref: '/learn/zh',
+  },
 }
 
-function Diff({ words, kind }: { words: Seg[][]; kind: 'removed' | 'added' }) {
+function Diff({ words, kind, spaced = true }: { words: Seg[][]; kind: 'removed' | 'added'; spaced?: boolean }) {
   return (
     <>
       {words.map((w, i) => (
         <span key={i}>
-          {i > 0 && ' '}
+          {i > 0 && spaced && ' '}
           {w.map((seg, k) =>
             seg.changed ? (
               <mark key={k} className={`rounded px-0.5 ${kind === 'removed' ? 'bg-bad-soft text-bad line-through decoration-2' : 'bg-ok-soft font-bold text-ok'}`}>{seg.text}</mark>
@@ -446,9 +494,9 @@ export default function ConversationClient({ initialLang }: { initialLang: Lang 
                               <li key={ci} className="anim-rise rounded-xl border border-warn-line bg-warn-soft p-3.5 text-sm">
                                 <div className="flex items-start gap-2">
                                   <p lang={langTag} className={`${cfg.fontCls} min-w-0 flex-1 leading-relaxed`}>
-                                    <span className="sr-only">You wrote: </span><Diff words={d.original} kind="removed" />
+                                    <span className="sr-only">You wrote: </span><Diff words={d.original} spaced={d.spaced} kind="removed" />
                                     <span className="mx-1.5 text-subtle" aria-hidden>→</span>
-                                    <span className="sr-only">Better: </span><Diff words={d.corrected} kind="added" />
+                                    <span className="sr-only">Better: </span><Diff words={d.corrected} spaced={d.spaced} kind="added" />
                                   </p>
                                   <SpeakButton text={c.corrected} lang={lang} size="sm" label="Hear the corrected sentence" />
                                 </div>

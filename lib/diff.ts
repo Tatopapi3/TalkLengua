@@ -1,9 +1,16 @@
 // Tiny sentence diff for showing a correction inline: which words (and, inside a changed word, which letters)
 // the tutor changed. No dependencies; sentences are short so a plain LCS is plenty.
 
+import { CJK_PUNCT, HAS_CJK } from '@/lib/practice/cjk'
+
 export type Seg = { text: string; changed: boolean }
 
-const tokens = (s: string) => s.trim().split(/\s+/).filter(Boolean)
+/** True when either sentence is Japanese or Chinese: there are no word spaces, so the diff works per character. */
+const isCjk = (a: string, b: string) => HAS_CJK.test(a) || HAS_CJK.test(b)
+
+const wordTokens = (s: string) => s.trim().split(/\s+/).filter(Boolean)
+/** Characters of an unspaced sentence, with spaces and punctuation (any width) removed. */
+const charTokens = (s: string) => Array.from(s.normalize('NFC').replace(CJK_PUNCT, '').replace(/[\s.,!?;:"'“”‘’()]/g, ''))
 
 /** Split a changed word pair into its unchanged prefix / changed middle / unchanged suffix. */
 function splitPair(a: string, b: string): { a: Seg[]; b: Seg[] } {
@@ -25,9 +32,10 @@ function splitPair(a: string, b: string): { a: Seg[]; b: Seg[] } {
  * Compare the learner's sentence with the corrected one. Returns each sentence as words, every word a list of
  * segments, so the UI can strike through the removed part of the original and highlight the added part of the fix.
  */
-export function diffSentence(original: string, corrected: string): { original: Seg[][]; corrected: Seg[][] } {
-  const a = tokens(original)
-  const b = tokens(corrected)
+export function diffSentence(original: string, corrected: string): { original: Seg[][]; corrected: Seg[][]; spaced: boolean } {
+  const cjk = isCjk(original, corrected)
+  const a = cjk ? charTokens(original) : wordTokens(original)
+  const b = cjk ? charTokens(corrected) : wordTokens(corrected)
   const n = a.length
   const m = b.length
   const lcs: number[][] = Array.from({ length: n + 1 }, () => new Array(m + 1).fill(0))
@@ -65,5 +73,5 @@ export function diffSentence(original: string, corrected: string): { original: S
     }
   }
   flush()
-  return { original: outA, corrected: outB }
+  return { original: outA, corrected: outB, spaced: !cjk }
 }

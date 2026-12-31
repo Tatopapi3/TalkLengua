@@ -1,7 +1,7 @@
 import Anthropic from '@anthropic-ai/sdk'
 import { NextRequest, NextResponse } from 'next/server'
 import { clientIp, rateLimit, tooManyRequests } from '@/lib/apiGuard'
-import { LATIN_PROMPTS } from '@/lib/prompts'
+import { ASIAN_PROMPTS, LATIN_PROMPTS } from '@/lib/prompts'
 
 const anthropic = new Anthropic({ apiKey: process.env.ANTHROPIC_API_KEY })
 
@@ -26,6 +26,21 @@ What the speech recognizer (set to pt-BR) heard: "${heard}"
 
 The recognizer returns written Portuguese, so if it wrote the target word (accents and capitalization do not matter), the pronunciation was close enough: mark it correct. A different but similar-sounding word or a clearly close attempt is also fine for a beginner. If the learner said an English word or something unrelated, mark it incorrect.
 In the feedback, if the attempt was not right, give one concrete tip about the Portuguese sound (for example the nasal vowel, the lh/nh sounds, open vs closed e/o, or the stressed syllable).
+
+${strictRules}
+${reply}`
+  }
+
+  const asian = ASIAN_PROMPTS[languageCode]
+  if (asian) {
+    const japanese = languageCode === 'ja'
+    return `You are grading a ${asian.name} pronunciation attempt from a beginner learner.
+
+Target word or phrase: ${target} (${japanese ? 'romaji' : 'pinyin'}: "${respelling}") — meaning: "${english}"
+What the speech recognizer (set to ${asian.name}) heard: "${heard}"
+
+The recognizer returns written ${asian.name}${japanese ? ' (kana and kanji)' : ' (Chinese characters)'}. If it wrote the target word or phrase, or the same word in a different but equivalent script${japanese ? ' (hiragana instead of kanji, or katakana instead of hiragana)' : ' (an alternative standard writing)'}, the pronunciation was close enough: mark it correct. A different similar-sounding word, or an English word, is incorrect${japanese ? '' : ', and a different tone can make it a different word, so check the tones'}.
+In the feedback, if the attempt was not right, give one concrete tip about the ${asian.name} sounds (for example ${asian.soundTips}).
 
 ${strictRules}
 ${reply}`

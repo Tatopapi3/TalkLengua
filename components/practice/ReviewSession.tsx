@@ -1,5 +1,5 @@
 'use client'
-import { LANG_META, langAttr, langFont, type PlayableLang } from '@/lib/lang'
+import { LANG_META, viaLabel, langAttr, langFont, type PlayableLang } from '@/lib/lang'
 import Link from 'next/link'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import type { VocabCard } from '@/types'
@@ -121,7 +121,7 @@ export default function ReviewSession({ lang, deckId, title, cards, backHref }: 
 
   function checkTyped() {
     if (!current || typedResult || !typed.trim()) return
-    const r = gradeTyped(typed, current.target, current.respelling, lang, { ignoreAccents: true })
+    const r = gradeTyped(typed, current.target, current.respelling, lang, { ignoreAccents: true, reading: current.reading })
     setTypedResult(r)
     if (r.correct) playCorrect(); else playWrong()
     setTimeout(() => continueRef.current?.focus(), 150)
@@ -261,7 +261,7 @@ export default function ReviewSession({ lang, deckId, title, cards, backHref }: 
                     placeholder={LANG_META[lang].typePlaceholder}
                     className={`${fontCls} min-h-14 rounded-2xl border-2 border-line-strong bg-sunken px-4 text-center text-lg text-fg placeholder:text-subtle focus:border-accent focus:outline-none`} />
                   <button type="submit" disabled={!typed.trim()} className="btn-primary min-h-12">Check</button>
-                  <p className="text-xs text-subtle">{lang === 'ko' ? 'No Korean keyboard? The romanization (e.g. annyeonghaseyo) counts too.' : 'Missing accents are forgiven here, but you will be shown them.'}</p>
+                  <p className="text-xs text-subtle">{lang === 'ko' ? 'No Korean keyboard? The romanization (e.g. annyeonghaseyo) counts too.' : lang === 'ja' ? 'No Japanese keyboard? Romaji (e.g. arigatou) or hiragana counts too.' : lang === 'zh' ? 'No Chinese keyboard? Pinyin counts too: ni hao, nǐ hǎo or ni3 hao3.' : 'Missing accents are forgiven here, but you will be shown them.'}</p>
                 </form>
               ) : (
                 <div className="anim-rise mt-6 space-y-2" role="status">
@@ -271,8 +271,8 @@ export default function ReviewSession({ lang, deckId, title, cards, backHref }: 
                     <SpeakButton text={current.target} lang={lang} label={`Hear ${current.target}`} />
                   </div>
                   <p className="text-subtle">{current.respelling}</p>
-                  {typedResult.accentOnly && <p className="text-sm text-warn">Watch the accents: it is written {current.target}.</p>}
-                  {typedResult.viaRespelling && <p className="text-sm text-muted">Romanization accepted. In Hangul: {current.target}</p>}
+                  {typedResult.accentOnly && <p className="text-sm text-warn">{lang === 'zh' ? 'Watch the tones' : 'Watch the accents'}: it is written {current.target}.</p>}
+                  {typedResult.viaRespelling && <p className="text-sm text-muted">{viaLabel(lang)} accepted. As written: {current.target}</p>}
                   {!typedResult.correct && <p className="text-sm text-muted">You typed: <span lang={langTag} className={fontCls}>{typed}</span></p>}
                   <p lang={langTag} className={`${fontCls} pt-2 text-sm text-muted`}>{current.example} · {current.exampleEnglish}</p>
                 </div>

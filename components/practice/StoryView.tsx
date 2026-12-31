@@ -1,5 +1,5 @@
 'use client'
-import { langAttr, langFont, type PlayableLang } from '@/lib/lang'
+import { LANG_META, langAttr, langFont, type PlayableLang } from '@/lib/lang'
 import Link from 'next/link'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import type { Dialogue } from '@/types'
@@ -12,7 +12,7 @@ import { glossKey } from '@/lib/practice/match'
 import { hashSeed, mulberry32, shuffled } from '@/lib/practice/rng'
 import { playCorrect, playWrong } from '@/lib/sounds'
 
-const EDGE = /^([.,!?¿¡;:"'“”‘’…()]*)(.*?)([.,!?¿¡;:"'“”‘’…()]*)$/
+const EDGE = /^([.,!?¿¡;:"'“”‘’…()。、，！？：；「」『』（）・～〜]*)(.*?)([.,!?¿¡;:"'“”‘’…()。、，！？：；「」『』（）・～〜]*)$/
 
 interface Props { lang: PlayableLang; dialogue: Dialogue; backHref: string; nextHref?: string }
 
@@ -21,7 +21,7 @@ export default function StoryView({ lang, dialogue, backHref, nextHref }: Props)
   const langTag = langAttr(lang)
   const { speak, stop, isSpeaking } = useTTS(lang)
   const [phase, setPhase] = useState<'read' | 'quiz' | 'done'>('read')
-  const [showRespelling, setShowRespelling] = useState(lang === 'ko')
+  const [showRespelling, setShowRespelling] = useState(LANG_META[lang].script)
   const [shown, setShown] = useState<Set<number>>(new Set())
   const [sel, setSel] = useState<{ word: string; gloss: string } | null>(null)
   const [playing, setPlaying] = useState<number | null>(null)
@@ -122,7 +122,7 @@ export default function StoryView({ lang, dialogue, backHref, nextHref }: Props)
             : <button onClick={() => void playAll()} className="btn-primary min-h-11 px-4">▶ Play all</button>}
           <label className="flex min-h-11 cursor-pointer items-center gap-2 rounded-full border border-line-strong bg-surface px-4 text-sm font-medium">
             <input type="checkbox" checked={showRespelling} onChange={e => setShowRespelling(e.target.checked)} className="h-4 w-4 accent-[var(--accent)]" />
-            {lang === 'ko' ? 'Show romanization' : 'Show pronunciation'}
+            {LANG_META[lang].respellingName === 'pronunciation' ? 'Show pronunciation' : `Show ${LANG_META[lang].respellingName}`}
           </label>
         </div>
 
@@ -134,8 +134,8 @@ export default function StoryView({ lang, dialogue, backHref, nextHref }: Props)
               <li key={i} className={`flex ${mine ? 'justify-end' : 'justify-start'}`}>
                 <div className={`max-w-[92%] rounded-2xl border-2 p-4 transition ${active ? 'border-accent bg-accent-soft' : mine ? 'border-accent-line bg-accent-soft/50' : 'border-line bg-surface'}`}>
                   <p className="mb-1 text-xs font-semibold uppercase tracking-wide text-subtle">{l.speaker}</p>
-                  <p lang={langTag} className={`${fontCls} flex flex-wrap items-baseline gap-x-1 text-xl font-medium leading-relaxed`}>
-                    {l.target.split(/\s+/).map((tok, ti) => {
+                  <p lang={langTag} className={`${fontCls} flex flex-wrap items-baseline ${LANG_META[lang].cjk ? 'gap-x-0' : 'gap-x-1'} text-xl font-medium leading-relaxed`}>
+                    {(l.tokens ?? l.target.split(/\s+/)).map((tok, ti) => {
                       const m = tok.match(EDGE)
                       const [pre, core, post] = m ? [m[1], m[2], m[3]] : ['', tok, '']
                       const key = glossKey(core)

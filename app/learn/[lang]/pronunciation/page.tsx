@@ -11,6 +11,8 @@ import { AppNav, TabBarSpacer } from '@/components/ui/AppNav'
 import { ProgressBar, ProgressRing } from '@/components/ui/bits'
 import { StrictToggle } from '@/components/practice/StrictToggle'
 import { useSettings } from '@/lib/practice/settings'
+import { normalizeText } from '@/lib/practice/match'
+import { scriptKey } from '@/lib/practice/cjk'
 import type { PronunciationQuestN as PronunciationQuest } from '@/types'
 
 // ── helpers ──────────────────────────────────────────────────────────────────
@@ -46,6 +48,12 @@ async function gradePronunciation(
       const t = target.replace(/[^가-힣]/g, '')
       // strict: the recognizer must have written the Korean word itself
       correct = strict ? h === t.toLowerCase() || h === r : h === r || h.includes(r) || r.includes(h)
+    } else if (languageCode === 'ja' || languageCode === 'zh') {
+      // Japanese / Chinese: the recognizer returns the written text. Compare scripts with spaces and punctuation removed
+      // (kana folded for Japanese); for Mandarin also accept the toneless pinyin, never an empty string.
+      const h = languageCode === 'ja' ? scriptKey(heard) : normalizeText(heard)
+      const t = languageCode === 'ja' ? scriptKey(target) : normalizeText(target)
+      correct = !!h && !!t && (strict ? h === t : h === t || h.includes(t) || t.includes(h))
     } else {
       // Latin-script languages: the recognizer returns the written word, so compare spellings without accents
       const h = stripAccents(heard.trim().toLowerCase()).replace(/[^a-z ]/g, '')
