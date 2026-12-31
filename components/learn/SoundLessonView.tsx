@@ -164,7 +164,7 @@ export default function SoundLessonView({ lang, lessonId }: { lang: string; less
                     <SpeakButton text={char.character} lang={lang} size="sm" label={`Hear ${char.character}`} />
                     {isStrokeLang(lang) && hasStrokes(lang, char.character) && (
                       <button type="button" onClick={() => { setStroke(char.character); requestAnimationFrame(() => document.getElementById('stroke-panel')?.scrollIntoView({ behavior: 'smooth', block: 'center' })) }}
-                        className="flex h-9 items-center gap-1 rounded-full border border-line-strong bg-surface-2 px-3 text-xs font-semibold text-muted transition hover:border-accent-line hover:text-accent" aria-label={`Stroke order for ${char.character}`}>
+                        className="flex h-9 items-center gap-1 rounded-full border border-line-strong bg-surface-2 px-3 text-xs font-semibold text-muted transition hover:border-accent-line hover:text-accent" aria-label={`Strokes for ${char.character}`}>
                         <span aria-hidden>✍️</span> Strokes
                       </button>
                     )}

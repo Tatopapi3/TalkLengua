@@ -43,9 +43,9 @@ Both courses have the same shape: learn the sounds, work through grammar units w
 - **Conversation** in Brazilian Portuguese: the prompt forbids European forms, matches the chosen register, and gives one gentle correction when you only forget an accent.
 - **Scope today**: A1. Next up are the past tense (pretérito perfeito), more verbs and A2 units. The content was written and checked by the developer with AI assistance and has not yet been reviewed by a native speaker; corrections are welcome.
 
-## Also supports (second focus): Spanish, French, German, Italian
+## Also supports (second focus): Spanish, French, German, Italian, Japanese, Mandarin
 
-Four more beginner (A1) courses sit in a "More languages" row on the home page and in the language menu. They have the same shape as Portuguese, so everything you can do in the main two works here too: sounds and spelling modules, ten grammar units with quizzes, pronunciation quests, flashcards, listening drills, stories, a placement test and the AI conversation partner with three registers (tu/vous, du/Sie, tú/usted, tu/Lei).
+Six more beginner (A1) courses sit in a "More languages" row on the home page and in the language menu. They have the same shape as Portuguese, so everything you can do in the main two works here too: sounds and spelling modules, ten grammar units with quizzes, pronunciation quests, flashcards, listening drills, stories, a placement test and the AI conversation partner with three registers (tu/vous, du/Sie, tú/usted, tu/Lei; plain / polite / keigo for Japanese; 你 / 您 for Mandarin).
 
 | Language | Variety | Sounds | Grammar | Quests | Practice |
 | --- | --- | --- | --- | --- | --- |
@@ -53,21 +53,32 @@ Four more beginner (A1) courses sit in a "More languages" row on the home page a
 | 🇫🇷 French | France | 4 modules (vowels, nasal vowels, consonants and r, liaison) | 10 units (A1) | 6 | 13 decks / 241 cards, 38 listening, 6 stories |
 | 🇩🇪 German | Standard German | 4 modules (vowels and umlauts, ch and sch, changing letters, length and endings) | 10 units (A1, nominative and accusative) | 6 | 13 decks / 241 cards, 38 listening, 6 stories |
 | 🇮🇹 Italian | Standard Italian | 4 modules (vowels and stress, soft and hard c/g, gn/gl/z/qu, double consonants) | 10 units (A1) | 6 | 13 decks / 242 cards, 38 listening, 6 stories |
+| 🇯🇵 Japanese | Standard Japanese, polite です/ます | 10 script modules: hiragana (3), katakana (3), combined sounds and long vowels, 53 kanji (3) | 10 units (A1, about N5) | 6 | 14 decks / 240 cards, 38 listening, 6 stories |
+| 🇨🇳 Mandarin | Putonghua, Simplified characters | 6 modules: pinyin initials, finals, the four tones and tone changes, 63 hanzi (3) | 10 units (A1, about HSK 1) | 6 | 14 decks / 242 cards, 38 listening, 6 stories |
 
-**These four courses are AI-drafted and have not been reviewed by native speakers.** The content is checked by script for structure, not for linguistic accuracy; the points most in need of a native eye are listed per language in [docs/CONTENT_REVIEW.md](docs/CONTENT_REVIEW.md). Russian and English are still registered placeholders ("Coming later"); Japanese and Mandarin need stroke-order and handwriting practice first.
+**These six courses are AI-drafted and have not been reviewed by native speakers.** The content is checked by script for structure, not for linguistic accuracy; the points most in need of a native eye are listed per language in [docs/CONTENT_REVIEW.md](docs/CONTENT_REVIEW.md). Russian and English are still registered placeholders ("Coming later").
 
 | Language | Status |
 | --- | --- |
 | Korean | Course live: 3 Hangul modules, 13 grammar units (A1–A2), 8 quests, AI conversation |
 | Portuguese (pt-BR) | Course live: 4 sound modules, 10 grammar units (A1), 7 quests, AI conversation |
-| Spanish, French, German, Italian | A1 courses live, AI-drafted, under review |
+| Spanish, French, German, Italian, Japanese, Mandarin | A1 courses live, AI-drafted, under review |
 | Russian, English | Registered placeholders, "Coming later" |
+
+### Japanese and Mandarin: scripts, typing and stroke order
+
+- **Writing practice.** Every kana, the 53 taught kanji and the 63 taught hanzi have a stroke-order animation, a trace mode and a write-from-memory mode (`/learn/ja/writing`, `/learn/zh/writing`, and a Strokes button on each character in the script modules). You draw with mouse, pen or touch and every stroke is checked for shape, direction and order ([`lib/strokes/geometry.ts`](lib/strokes/geometry.ts)); there is a "Show next stroke" button for keyboard users. Data is loaded one small file per character (about 0.5 to 1 KB each, `public/strokes/`), so none of it is in the JavaScript bundle.
+- **Stroke data and licences.** Kana and kanji come from [KanjiVG](https://kanjivg.tagaini.net) (CC BY-SA 3.0, © Ulrich Apel); hanzi come from [hanzi-writer-data](https://github.com/chanind/hanzi-writer-data), derived from Make Me a Hanzi and Arphic fonts (Arphic Public License). Both are converted copies (centre lines only) and say so. The licence texts, the conversion notes and the attribution are in [`public/strokes/CREDITS.md`](public/strokes/CREDITS.md), the unaltered licence files are in `public/strokes/licenses/`, and the app has a [/credits](app/credits/page.tsx) page. Regenerate the data with `node scripts/strokes/build.mjs` (needs network).
+- **Typing without a Japanese or Chinese keyboard.** Typed answers accept the native script, and also romaji or the kana reading (Japanese: long vowels as ō, ou or oo, kunrei spellings like si/ti/tu, spaces, katakana for hiragana), or pinyin with tone marks, tone numbers (ni3 hao3) or no tones (Mandarin; a missing or wrong tone is accepted but flagged, unless you turn the forgiveness off). Quizzes in these two courses are multiple choice only. See [`lib/practice/cjk.ts`](lib/practice/cjk.ts).
+- **No spaces between words.** Practice content is written with spaces between words (the segmentation) and stored without them; the tap-the-words tiles, tap-a-word glosses and diffs all use that explicit segmentation, and unspaced diffs run per character ([`content/practiceParser.ts`](content/practiceParser.ts), [`lib/diff.ts`](lib/diff.ts)). Grammar-unit examples keep word spaces and hiragana for readability at A1; they are not standard Japanese orthography.
+- **Kanji policy.** Only the kanji the course teaches (53) are used in vocabulary, listening, stories and grammar; every other word is written in kana. `npm run test:content` enforces it and requires a kana reading wherever a Japanese target contains a kanji.
+- **Fonts.** Noto Sans JP and Noto Sans SC load only when a page shows that text (no preload), with the system CJK fonts as fallback.
 
 ### Adding a language
 
 A language is content plus registry entries, not new pages:
 
-1. `lib/lang.ts`: add the language (name, flag, BCP-47 tag for speech and `lang=""`, variety, typing placeholder).
+1. `lib/lang.ts`: add the language (name, flag, BCP-47 tag for speech and `lang=""`, variety, typing placeholder, `cjk` for scripts written without spaces).
 2. `app/globals.css`: add `--xx`, `--xx-2`, `--xx-solid`, `--xx-soft`, `--xx-line` in light and dark, and a `[data-lang="xx"]` rule.
 3. `content/<language>/`: `sounds.ts`, `grammar.ts`, `quests.ts` (plain text parsed by `content/courseParser.ts`), plus `vocab.ts`, `listening.ts`, `dialogues.ts` (parsed by `content/practiceParser.ts`), and an `index.ts` with the META counts.
 4. `content/courses.ts` and `content/practice.ts`: register the course and its practice content.
@@ -222,23 +233,26 @@ app/
   learn/[lang]/listening/           listening drills
   learn/[lang]/stories/[storyId]/   dialogues with tap-to-translate and comprehension questions
   learn/[lang]/placement/           adaptive placement test
+  learn/[lang]/writing/             stroke order and handwriting practice (Japanese, Mandarin)
+  credits/                          open data and font credits
   conversation/  review/  progress/
   api/{converse,grade,explain,tts}/
-components/  learn/ (CourseView, SoundLessonView)  quiz/ (shared quiz UI)  practice/ (review session, listening, stories, placement)  conversation/  ui/ (nav, brand, progress ring, buttons)
+components/  strokes/ (StrokeOrder, WritingHub)  learn/ (CourseView, SoundLessonView)  quiz/ (shared quiz UI)  practice/ (review session, listening, stories, placement)  conversation/  ui/ (nav, brand, progress ring, buttons)
 content/
-  languages.ts                      language registry (ko, pt, es, fr, de, it playable; ru, en later)
+  languages.ts                      language registry (ko, pt, es, fr, de, it, ja, zh playable; ru, en later)
   courses.ts                        which languages have a playable course (add a language here)
   courseParser.ts                   parses plain-text sounds, grammar and quests into typed data
   korean/                           hangul.ts, grammar.ts, pronunciation.ts
   portuguese/                       sounds.ts, grammar.ts, pronunciation.ts
-  spanish/ french/ german/ italian/ sounds.ts, grammar.ts, quests.ts (plain text) + vocab, listening, dialogues
+  spanish/ french/ german/ italian/ japanese/ chinese/ sounds.ts, grammar.ts, quests.ts (plain text) + vocab, listening, dialogues
   <lang>/{vocab,listening,dialogues}.ts   practice content as plain text, one entry per line
   practice.ts                       registry of each language's practice content (add a language here)
   practiceParser.ts                 parses the plain-text content into typed data
-lib/  lang.ts (per-language registry) prompts.ts (AI prompt facts) quiz/ progress/ (store, streak stats) srs/ (scheduler, state, storage) practice/ (typed-answer grading, listening, placement, settings) speech/ supabase/ diff.ts apiGuard.ts
+lib/  lang.ts (per-language registry) prompts.ts (AI prompt facts) strokes/ (stroke data loader, geometry, progress) quiz/ progress/ (store, streak stats) srs/ (scheduler, state, storage) practice/ (typed-answer grading, listening, placement, settings) speech/ supabase/ diff.ts apiGuard.ts
 tests/                              vitest unit tests
 scripts/validate-content.cjs        content checks (npm run test:content)
 scripts/test-ui-lib.cjs             helper checks (npm run test:ui)
+scripts/strokes/build.mjs           regenerates public/strokes from KanjiVG and hanzi-writer-data
 supabase/schema.sql
 ```
 
@@ -254,10 +268,12 @@ supabase/schema.sql
 - [ ] Accounts and cloud progress (the Supabase tables exist; the app still saves progress in the browser)
 - [ ] Spaced repetition for the wrong-answer review queue (vocabulary already uses it)
 - [ ] Daily goal and streak on the home page, leagues, and syncing the schedule across devices once accounts exist
-- [ ] Stroke order and handwriting for non-Latin scripts (Hangul now; kana and hanzi for later languages)
+- [x] **Stroke order and handwriting** for kana, kanji and hanzi (animated, trace and write modes with stroke-by-stroke checking)
+- [ ] Stroke order for Hangul
 - [x] **Second-focus languages**: Spanish, French, German and Italian A1 courses (AI-drafted)
-- [ ] Native-speaker review of the Spanish, French, German and Italian content
-- [ ] Japanese and Mandarin (kana, characters, pinyin, stroke order), then Russian
+- [x] **Japanese and Mandarin** A1 courses (kana, kanji, pinyin, hanzi, stroke order; AI-drafted)
+- [ ] Native-speaker review of the Spanish, French, German, Italian, Japanese and Mandarin content
+- [ ] Japanese and Mandarin A2, more kanji and hanzi, then Russian
 - [ ] Shared rate-limit store for the AI routes
 
 ## Author

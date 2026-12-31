@@ -79,16 +79,43 @@ like `fr-q-04-2`, quest words like `de-vowels` (word order), and dialogue questi
   `Va bene`, `commessa`, `cornetto` (regional: brioche), `i soldi` vs `il denaro`, `quarant'anni`.
 - **Grammar notes:** article rules (il / lo / l' / la), `-isc-` verbs, and the merged prepositions (al, nel, del, dal).
 
-### Across all four
+### Japanese
+
+Everything below is AI-drafted and unreviewed by a native speaker. Please check:
+
+- **Romaji.** Modified Hepburn with macrons for long vowels (`ō`, `ū`). Confirm the choices for `ou`/`oo` words (`kōen`, `tōi`, `onēsan`) and for loanwords (`kōhī`, `herikoputā`, `yūmoa`), and the particle readings (`wa`, `o`, `e`).
+- **Kana examples.** A few example words are rare or textbook-only: `ぐあい` (guai), `はなぢ` (hanaji, nosebleed) and `つづく` (tsuzuku) for the rare ぢ/づ, `ぴかぴか`, `ぺこぺこ`, `ぽけっと` (normally written ポケット), `ぱんや`, and `ヨーロッパ`. Please confirm the hiragana spellings are natural.
+- **Kanji readings.** The reading column lists a short on/kun summary per kanji (for example `九: kyū, ku`, `四: shi, yon`, `何: nan, nani`); check completeness and the example compounds (`二千`, `万` in `一万円`, `一足`, `上手`, `何時`, `曜日`).
+- **Grammar notes.** At A1 the course teaches `は/が/を/に/で/へ/の/も`, ます forms, `あります/います`, い- and な-adjectives, counters and `～たい / ～ませんか / ～ましょう`. Please check the explanations of `が` for existence and wants, the `で` for means, and the keigo wording in the conversation register ("Formal").
+- **Spacing.** Grammar-unit and flashcard examples put spaces between phrases and use mostly hiragana (a children's-book style) for A1 readability. This is not standard orthography; the listening and story texts store the standard unspaced form and keep the spacing only as the word segmentation. Confirm this is acceptable.
+- **Phrases to confirm as natural:** `もう いちど おねがいします`, `ゆっくり おねがいします`, `たのしみです`, `いっしょに いきませんか`, `けっこうです` (declining), `すごいですね`, `すこし 分かります`.
+- **Pitch pairs** in the quest (`あめ` rain HIGH-low vs candy low-HIGH, `はし` chopsticks vs bridge, `はな` nose vs flower) follow standard Tokyo accent; please verify, and note that browser speech recognition cannot grade pitch.
+- **Taught kanji** (53) were chosen for frequency (JLPT N5-style); check that none is missing from what a beginner expects.
+
+### Mandarin (Putonghua, Simplified)
+
+- **Pinyin.** Tone marks and neutral-tone choices in compounds (`māma`, `xièxie`, `péngyou`, `xuésheng`, `shénme`, `zhīdào`, `kèqi`, `yǎnjing`, `liàng`): please check especially the neutral tones and the tone sandhi notes (3+3, `不`, `一`).
+- **Sound guide.** The English-sound comparisons for the initials (for example `z` ≈ "ds" in "kids", `c` ≈ "ts" in "cats", `x` ≈ "sh" with a smile, `zh/ch/sh` retroflex, `r`) and finals (`iu` ≈ "yoh", `ui` ≈ "way", `un` ≈ "wen", `ian` ≈ "yen") are approximations; please confirm they are fair.
+- **Word choices.** `厕所` (toilet), `饭馆` (restaurant), `手机`, `公共汽车`, `出租车`, `地铁`, `商店`/`超市`, `块` (spoken yuan), `老板`, `发烧`, and `星期` for weekdays are used as written; check regional and register fit (mainland standard).
+- **Measure words and grammar notes.** `两` vs `二`, `个/本/杯/张/只/件`, `几` vs `多少`, `了` (completed action vs new situation), `会` vs `能` vs `可以`, and `还是` for "or" in questions.
+- **Sentences to confirm as natural:** `很高兴认识你`, `我们走路去`, `一直往前面走`, `请再说一遍`, `请说慢一点儿`, `太贵了`, `好的，没问题`, `没关系，没问题`.
+- **Tone-forgiving typing.** A missing or wrong tone in a typed answer is accepted and flagged (it can be turned off); confirm that this is the right default for beginners.
+
+### Across all six
+
 
 - Listening sentences and dialogues are deliberately simple; some (for example `Quanto costa questa camicia?`) sound more
   textbook than spoken.
 - Quiz answers for `fill` and `reorder` are accent-sensitive in the lessons (accent forgiveness exists only in the practice tools).
+- Japanese and Mandarin quizzes are multiple choice only, so no one needs a Japanese or Chinese keyboard.
 
 ## What was and was not checked
 
 - Checked by script: every card, sentence and dialogue line is present; ids are unique; every word in a dialogue has a gloss;
-  Korean text contains Hangul and plain romanization; comprehension answers are among their options.
+  Korean text contains Hangul and plain romanization; comprehension answers are among their options. For Japanese: only the
+  taught kanji appear, every kanji-containing target has a kana reading, and romaji uses only a-z and macron vowels. For
+  Mandarin: pinyin uses only letters with tone marks. For both: sentences carry word tokens that join back to the text, and
+  every stroke-order file exists, parses and is for the right character.
 - Not checked: spelling accuracy against a dictionary, naturalness, regional differences, and whether the audio (OpenAI
   `tts-1-hd`) pronounces every word correctly. The audio is machine-generated; on a device without a server voice it falls
   back to the browser's own speech synthesis, which can differ.
